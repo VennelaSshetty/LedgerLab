@@ -8,8 +8,21 @@ export async function deleteLedgerEntriesForTests(
   try {
     await client.query("BEGIN");
 
+    // Remove dependent statement rows before deleting ledger entries.
+    await client.query(
+      `DELETE FROM public.account_statement_entries
+       WHERE account_id = ANY($1::uuid[])`,
+      [accountIds],
+    );
+
+    // Remove running-balance projections for these test accounts.
+    await client.query(
+      `DELETE FROM public.account_balance_projections
+       WHERE account_id = ANY($1::uuid[])`,
+      [accountIds],
+    );
+
     // Temporarily disable user-defined ledger protection triggers.
-    // This is restricted to test cleanup, not application code.
     await client.query(
       "ALTER TABLE public.ledger_entries DISABLE TRIGGER USER",
     );
@@ -20,7 +33,7 @@ export async function deleteLedgerEntriesForTests(
       [accountIds],
     );
 
-    // Restore the protections before committing.
+    // Restore protections before committing.
     await client.query(
       "ALTER TABLE public.ledger_entries ENABLE TRIGGER USER",
     );

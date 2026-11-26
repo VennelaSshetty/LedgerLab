@@ -11,6 +11,7 @@ export interface OutboxEvent {
   event_type: string;
   payload: unknown;
   attempts: number;
+  occurred_at: Date;
 }
 
 export interface OutboxTransport {
@@ -64,46 +65,48 @@ export async function claimOutboxBatch(
   [RETRY_POLICY.maxAttempts, transferIds ?? null],
 );
 
-    const result = await client.query<OutboxEvent>(
-      `
-      WITH candidates AS (
-        SELECT id
-        FROM outbox
-WHERE
-  (
-    (
-      status = 'PENDING'
-      AND next_attempt_at <= NOW()
-      AND attempts < $3
-    )
-    OR
-    (
-      status = 'PROCESSING'
-      AND locked_until <= NOW()
-      AND attempts < $3
-    )
-  )
-  AND ($4::uuid[] IS NULL OR transfer_id = ANY($4::uuid[]))
-        ORDER BY created_at ASC, id ASC
-        LIMIT $1
-        FOR UPDATE SKIP LOCKED
+  const result = await client.query<OutboxEvent>(
+  `
+  WITH candidates AS (
+    SELECT id, transfer_id
+    FROM outbox
+    WHERE
+      (
+        (
+          status = 'PENDING'
+          AND next_attempt_at <= NOW()
+          AND attempts < $3
+        )
+        OR
+        (
+          status = 'PROCESSING'
+          AND locked_until <= NOW()
+          AND attempts < $3
+        )
       )
-      UPDATE outbox AS o
-      SET
-        status = 'PROCESSING',
-        locked_until = NOW() + ($2 * INTERVAL '1 second'),
-        attempts = o.attempts + 1
-      FROM candidates AS c
-      WHERE o.id = c.id
-      RETURNING
-        o.id,
-        o.transfer_id,
-        o.event_type,
-        o.payload,
-        o.attempts
-      `,
-      [batchSize, leaseSeconds, RETRY_POLICY.maxAttempts, transferIds ?? null],
-    );
+      AND ($4::uuid[] IS NULL OR transfer_id = ANY($4::uuid[]))
+    ORDER BY created_at ASC, id ASC
+    LIMIT $1
+    FOR UPDATE SKIP LOCKED
+  )
+  UPDATE outbox AS o
+  SET
+    status = 'PROCESSING',
+    locked_until = NOW() + ($2 * INTERVAL '1 second'),
+    attempts = o.attempts + 1
+  FROM candidates AS c
+  JOIN transfers AS t ON t.id = c.transfer_id
+  WHERE o.id = c.id
+  RETURNING
+    o.id,
+    o.transfer_id,
+    o.event_type,
+    o.payload,
+    o.attempts,
+    t.created_at AS occurred_at
+  `,
+  [batchSize, leaseSeconds, RETRY_POLICY.maxAttempts, transferIds ?? null],
+);
 
     await client.query("COMMIT");
 

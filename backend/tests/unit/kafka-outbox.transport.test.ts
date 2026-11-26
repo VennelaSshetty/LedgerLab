@@ -38,12 +38,12 @@ const outboxEvent: OutboxEvent = {
   transfer_id: "transfer-456",
   event_type: "TRANSFER_COMPLETED",
   attempts: 0,
+  occurred_at: new Date("2026-11-26T07:10:01.241Z"),
   payload: {
     transferId: "transfer-456",
     fromAccountId: "account-sender",
     toAccountId: "account-receiver",
     amountPaise: "50000",
-    occurredAt: "2026-11-26T07:10:01.241Z",
   },
 };
 
@@ -72,10 +72,12 @@ describe("KafkaOutboxTransport", () => {
     expect(firstDebit.eventId).toBe("outbox-123:DEBIT");
     expect(firstDebit.eventType).toBe("ACCOUNT_DEBITED");
     expect(firstDebit.accountId).toBe("account-sender");
+    expect(firstDebit.occurredAt).toBe("2026-11-26T07:10:01.241Z");
 
     expect(firstCredit.eventId).toBe("outbox-123:CREDIT");
     expect(firstCredit.eventType).toBe("ACCOUNT_CREDITED");
     expect(firstCredit.accountId).toBe("account-receiver");
+    expect(firstCredit.occurredAt).toBe("2026-11-26T07:10:01.241Z");
 
     // Restore availability and retry the same outbox event.
     producer.failOnSendNumber = undefined;

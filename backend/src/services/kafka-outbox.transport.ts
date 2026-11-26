@@ -20,7 +20,6 @@ interface TransferPayload {
   fromAccountId: string;
   toAccountId: string;
   amountPaise: string;
-  occurredAt: string;
 }
 
 interface KafkaProducer {
@@ -47,15 +46,13 @@ function parseTransferPayload(payload: unknown): TransferPayload {
     fromAccountId,
     toAccountId,
     amountPaise,
-    occurredAt,
   } = data;
 
   if (
     typeof transferId !== "string" ||
     typeof fromAccountId !== "string" ||
     typeof toAccountId !== "string" ||
-    typeof amountPaise !== "string" ||
-    typeof occurredAt !== "string"
+    typeof amountPaise !== "string"
   ) {
     throw new Error("Invalid outbox payload: missing or invalid fields");
   }
@@ -70,14 +67,9 @@ function parseTransferPayload(payload: unknown): TransferPayload {
   }
 
   if (!/^[1-9]\d*$/.test(amountPaise)) {
-    throw new Error("Invalid outbox payload: amountPaise must be a positive integer string");
-  }
-
-  if (
-    !Number.isFinite(Date.parse(occurredAt)) ||
-    new Date(occurredAt).toISOString() !== occurredAt
-  ) {
-    throw new Error("Invalid outbox payload: occurredAt must be an ISO timestamp");
+    throw new Error(
+      "Invalid outbox payload: amountPaise must be a positive integer string",
+    );
   }
 
   return {
@@ -85,7 +77,6 @@ function parseTransferPayload(payload: unknown): TransferPayload {
     fromAccountId,
     toAccountId,
     amountPaise,
-    occurredAt,
   };
 }
 
@@ -161,6 +152,7 @@ export class KafkaOutboxTransport implements OutboxTransport {
     }
 
     const payload = parseTransferPayload(event.payload);
+    const occurredAt = event.occurred_at.toISOString();
 
     if (payload.transferId !== event.transfer_id) {
       throw new Error("Outbox transfer ID does not match its payload");
@@ -173,7 +165,7 @@ export class KafkaOutboxTransport implements OutboxTransport {
       transferId: payload.transferId,
       accountId: payload.fromAccountId,
       amountPaise: payload.amountPaise,
-      occurredAt: payload.occurredAt,
+      occurredAt,
     };
 
     const creditEvent: AccountTransferEvent = {
@@ -183,7 +175,7 @@ export class KafkaOutboxTransport implements OutboxTransport {
       transferId: payload.transferId,
       accountId: payload.toAccountId,
       amountPaise: payload.amountPaise,
-      occurredAt: payload.occurredAt,
+      occurredAt,
     };
 
     // Send debit first. If credit fails, throw so the outbox
