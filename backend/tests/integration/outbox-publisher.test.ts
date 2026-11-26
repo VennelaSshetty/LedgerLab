@@ -17,6 +17,8 @@ import {
   type OutboxTransport,
 } from "../../src/services/outbox-publisher.service";
 import { ControlledOutboxTransport } from "../helpers/controlled-outbox-transport";
+import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
+import type { AccountTransferEvent } from "../../src/services/kafka-outbox.transport";
 
 let USER_ID: string;
 let SENDER_ID: string;
@@ -69,6 +71,41 @@ async function createOutboxEvent() {
   testTransferIds.push(result.transfer.id);
 
 return result.transfer.id;
+}
+
+interface KafkaSentRecord {
+  topic: string;
+  messages: {
+    key: string;
+    value: string;
+  }[];
+}
+
+class PartialFailureKafkaProducer {
+  readonly sentEvents: AccountTransferEvent[] = [];
+
+  private sendCount = 0;
+  failOnSendNumber: number | undefined = 2;
+
+  async connect(): Promise<void> {}
+
+  async disconnect(): Promise<void> {}
+
+  async send(record: KafkaSentRecord): Promise<unknown> {
+    this.sendCount++;
+
+    const event = JSON.parse(
+      record.messages[0].value,
+    ) as AccountTransferEvent;
+
+    if (this.sendCount === this.failOnSendNumber) {
+      throw new Error("Simulated Kafka credit publication failure");
+    }
+
+    this.sentEvents.push(event);
+
+    return [];
+  }
 }
 
 describe("Outbox publisher integration", () => {
@@ -1211,6 +1248,102 @@ it("verifies that all outbox events remain in known states after recovery scenar
 
   expect(failedAfterClaim.rows[0].status).toBe("FAILED");
   expect(failedAfterClaim.rows[0].attempts).toBe(5);
+});
+
+it("retries partial Kafka publication and preserves event IDs", async () => {
+  const transferId = await createOutboxEvent();
+
+  const producer = new PartialFailureKafkaProducer();
+  const transport = new KafkaOutboxTransport(producer);
+
+  await transport.connect();
+
+  try {
+    // First attempt: debit accepted, credit rejected.
+    const firstResult = await publishOutboxBatch(
+      transport,
+      1,
+      30,
+    );
+
+    expect(firstResult.failed).toBe(1);
+    expect(firstResult.published).toBe(0);
+
+    expect(producer.sentEvents).toHaveLength(1);
+
+    const firstDebit = producer.sentEvents[0];
+
+    expect(firstDebit.eventType).toBe("ACCOUNT_DEBITED");
+    expect(firstDebit.accountId).toBe(SENDER_ID);
+
+    // Verify PostgreSQL has scheduled a retry.
+    const afterFailure = await adminPool.query(
+      `SELECT id, status, attempts, next_attempt_at, last_error
+       FROM outbox
+       WHERE transfer_id = $1`,
+      [transferId],
+    );
+
+    expect(afterFailure.rows).toHaveLength(1);
+    expect(afterFailure.rows[0].status).toBe("PENDING");
+    expect(afterFailure.rows[0].attempts).toBe(1);
+    expect(afterFailure.rows[0].next_attempt_at).not.toBeNull();
+
+    expect(afterFailure.rows[0].last_error).toContain(
+      "Simulated Kafka credit publication failure",
+    );
+
+    const outboxId = afterFailure.rows[0].id;
+
+    // Make the scheduled retry eligible without waiting.
+    await adminPool.query(
+      `UPDATE outbox
+       SET next_attempt_at = NOW() - INTERVAL '1 second'
+       WHERE id = $1`,
+      [outboxId],
+    );
+
+    // Restore Kafka availability.
+    producer.failOnSendNumber = undefined;
+
+    // Second attempt: debit and credit both succeed.
+    const secondResult = await publishOutboxBatch(
+      transport,
+      1,
+      30,
+    );
+
+    expect(secondResult.published).toBe(1);
+    expect(secondResult.failed).toBe(0);
+
+    expect(producer.sentEvents).toHaveLength(3);
+
+    const retriedDebit = producer.sentEvents[1];
+    const retriedCredit = producer.sentEvents[2];
+
+    // Debit is delivered again, but retains its original ID.
+    expect(retriedDebit.eventId).toBe(firstDebit.eventId);
+    expect(retriedDebit.eventType).toBe("ACCOUNT_DEBITED");
+
+    expect(retriedCredit.eventId).toBe(`${outboxId}:CREDIT`);
+    expect(retriedCredit.eventType).toBe("ACCOUNT_CREDITED");
+    expect(retriedCredit.accountId).toBe(RECEIVER_ID);
+
+    // Verify final PostgreSQL state.
+    const finalState = await adminPool.query(
+      `SELECT status, attempts, published_at, locked_until
+       FROM outbox
+       WHERE id = $1`,
+      [outboxId],
+    );
+
+    expect(finalState.rows[0].status).toBe("PUBLISHED");
+    expect(finalState.rows[0].attempts).toBe(2);
+    expect(finalState.rows[0].published_at).not.toBeNull();
+    expect(finalState.rows[0].locked_until).toBeNull();
+  } finally {
+    await transport.disconnect();
+  }
 });
 
 });

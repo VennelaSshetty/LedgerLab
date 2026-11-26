@@ -164,4 +164,4 @@ Therefore:
 - Exactly-once downstream business effects are not established by this implementation.
 - Consumer-side deduplication is outside the scope of this phase.
 
-The publisher's reliability is tested using controlled transports rather than a production messaging broker.
+The outbox publisher's retry and recovery state machine is tested using controlled transports. The Kafka transport is additionally verified against a local Kafka broker for successful publication and broker outage/recovery. Partial-publication retry behaviour is tested using a controlled producer.

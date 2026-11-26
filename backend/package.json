@@ -13,6 +13,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@confluentinc/kafka-javascript": "^1.11.0",
     "dotenv": "^18.0.8",
     "express": "^5.3.0",
     "pg": "^8.23.1",

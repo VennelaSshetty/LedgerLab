@@ -151,7 +151,7 @@ If the database transaction commits but the application crashes before publishin
 
 ### 3.5 Outbox Publisher
 
-The outbox publisher is a separate background service.
+The outbox publisher is a background component responsible for asynchronously publishing committed outbox events.
 
 Responsibilities:
 
@@ -175,6 +175,55 @@ It provides:
 - Event replay and consumer recovery.
 
 Kafka is not the financial source of truth. PostgreSQL remains authoritative.
+
+#### Account-Based Partitioning and Ordering
+
+LedgerLab uses `accountId` as the Kafka message key for account-level transfer events.
+
+- Events belonging to the same account are routed to the same partition, provided the topic's partition count and partitioning strategy remain unchanged.
+- Different accounts may map to the same partition.
+- Kafka preserves record order within an individual partition.
+- Kafka does not guarantee global ordering across different partitions.
+- Partition ordering alone does not guarantee database creation order when multiple outbox publishers publish concurrently.
+
+This design routes events by account and uses Kafka's per-partition ordering guarantee. However, it does not independently guarantee chronological event order when multiple publishers operate concurrently.
+
+The current `ledger.transfer-events.v1` topic uses three partitions.
+
+#### Account Transfer Event Contract
+
+Each committed transfer creates one outbox record. The Kafka transport converts it into two account-level events:
+
+- `ACCOUNT_DEBITED` for the sender account.
+- `ACCOUNT_CREDITED` for the receiver account.
+
+Both events share the same `transferId` and `occurredAt`, but have distinct event IDs and account IDs.
+
+The event contract is:
+
+```ts
+export interface AccountTransferEvent {
+  schemaVersion: 1;
+  eventId: string;
+  eventType: "ACCOUNT_DEBITED" | "ACCOUNT_CREDITED";
+  transferId: string;
+  accountId: string;
+  amountPaise: string;
+  occurredAt: string;
+}
+```
+
+#### Kafka Publication and Delivery Semantics
+
+The transport publishes the debit event before the credit event.
+
+If the debit event is accepted by Kafka but the credit publication fails, the transport reports failure to the outbox publisher. The outbox record is not acknowledged as PUBLISHED and can be retried.
+
+A retry republishes both events. Consequently, the debit event may appear more than once. Its deterministic event ID remains unchanged across retries, allowing a future consumer to identify duplicates.
+
+Kafka producer idempotence does not make the complete PostgreSQL-to-Kafka workflow exactly-once. The outbox workflow remains at-least-once.
+
+The current development Kafka setup uses a single broker and replication factor 1. It demonstrates producer integration and recovery, but does not provide multi-broker fault tolerance.
 
 ### 3.7 Kafka Consumers
 

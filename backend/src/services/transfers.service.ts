@@ -314,11 +314,12 @@ await client.query(
     transfer.id,
     "TRANSFER_COMPLETED",
     JSON.stringify({
-      transferId: transfer.id,
-      fromAccountId: input.fromAccountId,
-      toAccountId: input.toAccountId,
-      amountPaise: input.amountPaise,
-    }),
+  transferId: transfer.id,
+  fromAccountId: input.fromAccountId,
+  toAccountId: input.toAccountId,
+  amountPaise: input.amountPaise,
+  occurredAt: transfer.created_at.toISOString(),
+}),
   ]
 );
 
