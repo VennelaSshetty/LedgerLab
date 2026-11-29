@@ -86,6 +86,33 @@ export async function cleanupStressFixture(
 
   const transferIds = transfers.rows.map((row) => row.id);
 
+    // Remove consumer processing records for this fixture's transfer events.
+  if (transferIds.length > 0) {
+    const eventIds = transferIds.flatMap((id) => [
+      `${id}:DEBIT`,
+      `${id}:CREDIT`,
+    ]);
+
+    await adminPool.query(
+      `DELETE FROM processed_events
+       WHERE event_id = ANY($1::text[])`,
+      [eventIds],
+    );
+  }
+
+  // Remove projections and statements before deleting fixture accounts.
+  await adminPool.query(
+    `DELETE FROM account_statement_entries
+     WHERE account_id = ANY($1::uuid[])`,
+    [accountIds],
+  );
+
+  await adminPool.query(
+    `DELETE FROM account_balance_projections
+     WHERE account_id = ANY($1::uuid[])`,
+    [accountIds],
+  );
+
   // Use the existing test-only helper to handle append-only ledger triggers.
   await deleteLedgerEntriesForTests(accountIds);
 
