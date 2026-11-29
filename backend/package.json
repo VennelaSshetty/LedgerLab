@@ -2,12 +2,13 @@
   "name": "backend",
   "version": "1.0.0",
   "main": "index.js",
-  "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "test": "vitest run",
-    "db:migrate": "tsx src/db/migrate.ts",
-    "verify": "tsx src/verifier/run.ts"
-  },
+ "scripts": {
+  "dev": "tsx watch src/server.ts",
+  "test": "node scripts/test-and-start-failure-lab.mjs",
+  "test:ci": "vitest run",
+  "db:migrate": "tsx src/db/migrate.ts",
+  "verify": "tsx src/verifier/run.ts"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",

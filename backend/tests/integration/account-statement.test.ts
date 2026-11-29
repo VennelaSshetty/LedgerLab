@@ -12,6 +12,7 @@ import { processAccountTransferEvent } from "../../src/services/processed-event.
 import { handleAccountStatementEvent } from "../../src/services/account-statement.handler";
 import type { AccountTransferEvent } from "../../src/services/kafka-outbox.transport";
 import { adminPool } from "../helpers/admin-pool";
+import { deleteLedgerEntriesForTests } from "../helpers/cleanup-ledger-entries";
 
 describe("account statement processing", () => {
   let userId: string;
@@ -25,6 +26,8 @@ describe("account statement processing", () => {
   let secondTransferId: string;
 let secondDebitLedgerId: string;
 let secondDebitSequence: string;
+const fixtureAccountIds: string[] = [];
+const fixtureUserIds: string[] = [];
 
   const consumerName = `statement-test-${randomUUID()}`;
 
@@ -54,6 +57,9 @@ let secondDebitSequence: string;
 
     fromAccountId = accounts.rows[0].id;
     toAccountId = accounts.rows[1].id;
+
+    fixtureAccountIds.push(fromAccountId, toAccountId);
+fixtureUserIds.push(userId);
 
     await client.query(
       `INSERT INTO account_opening_balances (account_id, amount_paise)
@@ -137,16 +143,51 @@ let secondDebitSequence: string;
 });
 
 afterAll(async () => {
-  await adminPool.query(
-    `DELETE FROM account_statement_entries
-     WHERE event_id = ANY($1::text[])`,
-    [createdEventIds],
-  );
-
+  // Remove processed-event records created by this test.
   await adminPool.query(
     `DELETE FROM processed_events
      WHERE consumer_name = $1`,
     [consumerName],
+  );
+
+  // Remove statements, projections, and protected ledger entries.
+  await deleteLedgerEntriesForTests(fixtureAccountIds);
+
+  // Remove outbox records belonging to these test transfers, if any.
+  await adminPool.query(
+    `DELETE FROM outbox
+     WHERE transfer_id IN (
+       SELECT id FROM transfers
+       WHERE from_account_id = ANY($1::uuid[])
+          OR to_account_id = ANY($1::uuid[])
+     )`,
+    [fixtureAccountIds],
+  );
+
+  // Remove the remaining test fixtures in foreign-key order.
+  await adminPool.query(
+    `DELETE FROM transfers
+     WHERE from_account_id = ANY($1::uuid[])
+        OR to_account_id = ANY($1::uuid[])`,
+    [fixtureAccountIds],
+  );
+
+  await adminPool.query(
+    `DELETE FROM account_opening_balances
+     WHERE account_id = ANY($1::uuid[])`,
+    [fixtureAccountIds],
+  );
+
+  await adminPool.query(
+    `DELETE FROM accounts
+     WHERE id = ANY($1::uuid[])`,
+    [fixtureAccountIds],
+  );
+
+  await adminPool.query(
+    `DELETE FROM users
+     WHERE id = ANY($1::uuid[])`,
+    [fixtureUserIds],
   );
 });
 
@@ -242,6 +283,9 @@ afterEach(async () => {
       );
 
       await client.query("COMMIT");
+
+      fixtureAccountIds.push(senderId, receiverId);
+fixtureUserIds.push(boundaryUserId);
 
       return {
         senderId,

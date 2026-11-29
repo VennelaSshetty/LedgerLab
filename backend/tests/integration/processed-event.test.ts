@@ -271,6 +271,7 @@ describe("Atomic idempotent event processing", () => {
         );
       },
       kafka.client as never,
+      CONSUMER,
     );
 
     await consumer.start();
@@ -310,23 +311,26 @@ describe("Atomic idempotent event processing", () => {
     };
 
     // First consumer processes and commits the event.
-    const firstKafka = createKafkaDouble();
-    const firstConsumer = createAccountTransferConsumer(
-      handler,
-      firstKafka.client as never,
-    );
+  const firstKafka = createKafkaDouble();
+
+const firstConsumer = createAccountTransferConsumer(
+  handler,
+  firstKafka.client as never,
+  CONSUMER,
+);
 
     await firstConsumer.start();
     await firstKafka.deliver(event);
     await firstConsumer.stop();
 
     // A new consumer instance receives the same event again.
-    const restartedKafka = createKafkaDouble();
-    const restartedConsumer = createAccountTransferConsumer(
-      handler,
-      restartedKafka.client as never,
-    );
+const restartedKafka = createKafkaDouble();
 
+const restartedConsumer = createAccountTransferConsumer(
+  handler,
+  restartedKafka.client as never,
+  CONSUMER,
+);
     await restartedConsumer.start();
     await restartedKafka.deliver(event);
 

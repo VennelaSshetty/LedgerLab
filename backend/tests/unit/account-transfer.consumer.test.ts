@@ -11,6 +11,9 @@ vi.mock("../../src/services/processed-event.service", () => ({
 import { createAccountTransferConsumer } from "../../src/services/account-transfer.consumer";
 import type { AccountTransferEvent } from "../../src/services/kafka-outbox.transport";
 
+const TEST_TOPIC =
+  process.env.KAFKA_TOPIC ?? "ledger.transfer-events.v1";
+
 type TestPayload = {
   topic: string;
   partition: number;
@@ -69,7 +72,7 @@ async function deliverMessage(
   }
 
   await handleMessage({
-    topic: "ledger.transfer-events.v1",
+    topic: TEST_TOPIC,
     partition: 1,
     message: {
       value,
@@ -105,7 +108,7 @@ describe("AccountTransferConsumer", () => {
 
     expect(fake.connect).toHaveBeenCalledOnce();
     expect(fake.subscribe).toHaveBeenCalledWith({
-      topic: "ledger.transfer-events.v1",
+      topic:TEST_TOPIC,
     });
 
     await deliverMessage(Buffer.from(JSON.stringify(createEvent())));
@@ -114,7 +117,7 @@ describe("AccountTransferConsumer", () => {
 
     expect(fake.commitOffsets).toHaveBeenCalledWith([
       {
-        topic: "ledger.transfer-events.v1",
+        topic: TEST_TOPIC,
         partition: 1,
         offset: "8",
       },

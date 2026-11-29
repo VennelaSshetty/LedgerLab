@@ -19,12 +19,17 @@ import {
 import { ControlledOutboxTransport } from "../helpers/controlled-outbox-transport";
 import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
 import type { AccountTransferEvent } from "../../src/services/kafka-outbox.transport";
+import { deleteLedgerEntriesForTests } from "../helpers/cleanup-ledger-entries";
 
 let USER_ID: string;
 let SENDER_ID: string;
 let RECEIVER_ID: string;
 
 let testTransferIds: string[] = [];
+
+const allTestUserIds: string[] = [];
+const allTestAccountIds: string[] = [];
+const allTestTransferIds: string[] = [];
 
 async function claimOutboxBatch(
   batchSize = 10,
@@ -41,12 +46,13 @@ async function publishOutboxBatch(
   transport: OutboxTransport,
   batchSize = 10,
   leaseSeconds = 30,
+  transferIds: readonly string[] = testTransferIds,
 ) {
   return publishOutboxBatchUnscoped(
     transport,
     batchSize,
     leaseSeconds,
-    testTransferIds,
+    transferIds,
   );
 }
 
@@ -69,6 +75,7 @@ async function createOutboxEvent() {
   );
 
   testTransferIds.push(result.transfer.id);
+  allTestTransferIds.push(result.transfer.id);
 
 return result.transfer.id;
 }
@@ -128,6 +135,9 @@ describe("Outbox publisher integration", () => {
       [SENDER_ID, RECEIVER_ID, USER_ID],
     );
 
+    allTestUserIds.push(USER_ID);
+allTestAccountIds.push(SENDER_ID, RECEIVER_ID);
+
     await adminPool.query(
       `INSERT INTO account_opening_balances (account_id, amount_paise)
        VALUES ($1, 1000000), ($2, 1000000)`,
@@ -135,9 +145,53 @@ describe("Outbox publisher integration", () => {
     );
   });
 
-  afterAll(async () => {
-    
-  });
+afterAll(async () => {
+  if (allTestAccountIds.length > 0) {
+    await deleteLedgerEntriesForTests(allTestAccountIds);
+  }
+
+  if (allTestTransferIds.length > 0) {
+    await adminPool.query(
+      `DELETE FROM outbox
+       WHERE transfer_id = ANY($1::uuid[])`,
+      [allTestTransferIds],
+    );
+
+    await adminPool.query(
+      `DELETE FROM idempotency_keys
+       WHERE transfer_id = ANY($1::uuid[])`,
+      [allTestTransferIds],
+    );
+
+    await adminPool.query(
+      `DELETE FROM transfers
+       WHERE id = ANY($1::uuid[])`,
+      [allTestTransferIds],
+    );
+  }
+
+  if (allTestAccountIds.length > 0) {
+    await adminPool.query(
+      `DELETE FROM account_opening_balances
+       WHERE account_id = ANY($1::uuid[])`,
+      [allTestAccountIds],
+    );
+
+    await adminPool.query(
+      `DELETE FROM accounts
+       WHERE id = ANY($1::uuid[])`,
+      [allTestAccountIds],
+    );
+  }
+
+  if (allTestUserIds.length > 0) {
+    await adminPool.query(
+      `DELETE FROM users
+       WHERE id = ANY($1::uuid[])`,
+      [allTestUserIds],
+    );
+  }
+});
 
   it("claims a pending event and creates a processing lease", async () => {
     const transferId = await createOutboxEvent();
@@ -782,6 +836,8 @@ it("successfully commits a financial transfer while the destination is unavailab
     correlationId: randomUUID(),
   });
 
+  allTestTransferIds.push(result.transfer.id);
+
   expect(result.replayed).toBe(false);
   expect(result.transfer.status).toBe("COMPLETED");
 
@@ -1092,11 +1148,12 @@ it("verifies that all outbox events remain in known states after recovery scenar
   // Another publisher recovers and successfully publishes it.
   const recoveryTransport = new ControlledOutboxTransport();
 
-  const leaseRecovery = await publishOutboxBatch(
-    recoveryTransport,
-    1,
-    30,
-  );
+ const leaseRecovery = await publishOutboxBatch(
+  recoveryTransport,
+  1,
+  30,
+  [expiredTransferId],
+);
 
   expect(leaseRecovery.published).toBe(1);
   expect(recoveryTransport.acceptedEvents).toHaveLength(1);
@@ -1107,11 +1164,12 @@ it("verifies that all outbox events remain in known states after recovery scenar
   const unavailableTransport = new ControlledOutboxTransport();
   unavailableTransport.available = false;
 
-  const outageResult = await publishOutboxBatch(
-    unavailableTransport,
-    1,
-    30,
-  );
+const outageResult = await publishOutboxBatch(
+  unavailableTransport,
+  1,
+  30,
+  [retryTransferId],
+);
 
   expect(outageResult.failed).toBe(1);
 
@@ -1147,11 +1205,12 @@ it("verifies that all outbox events remain in known states after recovery scenar
 
   const normalTransport = new ControlledOutboxTransport();
 
-  const normalResult = await publishOutboxBatch(
-    normalTransport,
-    1,
-    30,
-  );
+ const normalResult = await publishOutboxBatch(
+  normalTransport,
+  1,
+  30,
+  [publishedTransferId],
+);
 
   expect(normalResult.published).toBe(1);
 

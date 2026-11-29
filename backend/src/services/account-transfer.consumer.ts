@@ -35,8 +35,9 @@ export function createAccountTransferConsumer(
       groupId: GROUP_ID,
       autoCommit: false,
     },
-    "auto.offset.reset": "latest",
+    "auto.offset.reset": "earliest",
   }),
+  consumerName: string = CONSUMER_NAME,
 ) {
   const consumer = consumerClient;
 
@@ -63,10 +64,10 @@ await consumer.subscribe({
           // This resolves only after the PostgreSQL transaction commits.
           // A duplicate also resolves safely after confirming it was processed.
           await processAccountTransferEvent(
-            CONSUMER_NAME,
-            event,
-            handler,
-          );
+  consumerName,
+  event,
+  handler,
+);
 
           // Kafka offsets represent the NEXT message to consume.
           const nextOffset = (BigInt(message.offset) + 1n).toString();
