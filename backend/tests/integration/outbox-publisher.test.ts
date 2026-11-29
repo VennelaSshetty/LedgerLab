@@ -1173,6 +1173,24 @@ const outageResult = await publishOutboxBatch(
 
   expect(outageResult.failed).toBe(1);
 
+  const retrySchedule = await adminPool.query(
+  `SELECT
+     next_attempt_at,
+     clock_timestamp() AS database_now
+   FROM outbox
+   WHERE transfer_id = $1`,
+  [retryTransferId],
+);
+
+expect(retrySchedule.rows).toHaveLength(1);
+expect(retrySchedule.rows[0].next_attempt_at).not.toBeNull();
+
+expect(
+  new Date(retrySchedule.rows[0].next_attempt_at).getTime(),
+).toBeGreaterThan(
+  new Date(retrySchedule.rows[0].database_now).getTime(),
+);
+
   // EVENT 3: Exhaust the retry attempts and reach FAILED.
   const failedTransferId = await createOutboxEvent();
 
@@ -1277,12 +1295,6 @@ const outageResult = await publishOutboxBatch(
   expect(retryEvent.attempts).toBe(1);
   expect(retryEvent.next_attempt_at).not.toBeNull();
   expect(retryEvent.locked_until).toBeNull();
-
-  expect(
-    new Date(retryEvent.next_attempt_at).getTime(),
-  ).toBeGreaterThan(
-    new Date(retryEvent.database_now).getTime(),
-  );
 
   // F6: Exhausted event remains FAILED until explicitly recovered.
   const failedEvent = byTransferId.get(failedTransferId);

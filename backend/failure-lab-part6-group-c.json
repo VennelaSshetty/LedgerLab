@@ -1,0 +1,455 @@
+﻿{
+    "captured_at": "2026-11-29T10:22:52.495504+00:00",
+    "reconciliation": {
+        "statement_checks": {
+            "statement_count": 22,
+            "event_id_mismatches": 0,
+            "missing_ledger_count": 0,
+            "matching_ledger_count": 22
+        },
+        "projection_mismatches": 0,
+        "accounts_with_projections": 22,
+        "accounts_with_ledger_entries": 22,
+        "accounts_missing_expected_projection": 0
+    },
+    "processed_event_counts": [
+        {
+            "event_count": 22,
+            "consumer_name": "failure-lab-v1"
+        }
+    ],
+    "ledger_derived_accounts": [
+        {
+            "account_id": "0523726a-6338-433d-b164-64453ecad6bc",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "0921b1e9-c6f2-4c1a-a17d-8a09298b8608",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "0cfa29bf-ebf2-46b5-a042-81ab06b08076",
+            "ledger_net": -40000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 10000,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "1002d460-c4e4-4540-9cc8-e37635b18786",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "1072a625-e788-4a17-b2e2-c3b07e1f2fb9",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "1974cdff-63e2-4032-877b-ee8951a6408f",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "1e5113c7-28e7-46ea-a00f-529b03d6c0ed",
+            "ledger_net": 40000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 50000,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "1fffffd3-195f-47d0-9703-c33e6cd21fab",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "2abb72c2-7c2a-4320-83f7-7b41a0794bff",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "392b6faa-e3ea-4ed6-ba03-0f8cf9122ff3",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "442db5a4-673c-4c32-a8c5-7c49fad587c1",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "45b7fcc7-b44e-46d0-83c0-4f71f1428f10",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "4a30df89-3914-4c64-b38d-166bf98c752d",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "50576926-51c2-472a-abd5-7102445d08a9",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "54a55317-0991-4fd4-9b66-054918f9d440",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "561fba33-1988-43a2-adb7-d62c786fac78",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "5750c4ed-c5ef-4341-a221-49549e9ff64b",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "5d466cd9-8ff6-45f7-9b88-c938c6040f41",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "67fbf284-aafa-4a92-b3ae-225b216b7b46",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "6b10833b-6647-4206-b911-f88648ab7c2e",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "7daed7de-26d4-4bb1-803d-d764dfbc6d37",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "862e8e7e-7c4e-4854-906c-27d607d5d851",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "895da4f3-f7c7-401d-a509-66e4c40f6eaf",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "8d34bd3d-10be-4e3c-aec5-70005726f87a",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "8ecc6165-6d28-4992-a872-7e2b28b00202",
+            "ledger_net": -5000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 45000,
+            "ledger_derived_balance": 45000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "97be2204-9992-415a-a03d-9895be983cfa",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "a3b60136-c8f6-4249-879e-7b26a306f029",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "a56a05ae-f58f-4731-951b-ad5c02f1d58b",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "a5dc93d2-32a7-48e6-aeaa-329bd298caf5",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "a9285a15-2f97-423d-8804-48f8f52651e2",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "b25f2fcf-f8ad-413c-94da-a4912a720038",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "b46bb8ea-fd30-42ed-aab1-76dba320b4e7",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "c059b566-3134-4663-b4e5-f30218fd48c1",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "c103f60c-42ef-4ea3-bf6d-92919718fb7c",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "c47e9de3-946d-48b4-9b76-d49e1ade59fe",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "ca938fe9-30b0-4c4e-9313-6e3e8c70a076",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "ce37e51d-7f56-4c8a-8e35-60cfe97ee1e4",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "da768ada-5328-4ba0-b69e-f0e6bbaf7487",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "def34438-a74d-4423-8f6a-1b5f864ecbb5",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "e1fb4b26-bf21-44cd-b4de-89210cfc0a06",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "e77bff3f-4067-4122-a03f-6d305c20b6e0",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 10000,
+            "previous_projection": null,
+            "ledger_derived_balance": 10000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "e9fa9494-f463-4df5-8b9f-14c8178f970c",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "ede80a60-0e54-444b-86e7-06da59e39073",
+            "ledger_net": -20000,
+            "has_projection": true,
+            "opening_balance": 50000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "f17cda55-e764-4ad6-a2e0-2c2ccd1c1970",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "f894a8c0-c2ef-4ce2-8544-5f38c2a6dd8d",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "f9812eb8-7bab-4d00-b46e-07ca37bfc6c0",
+            "ledger_net": 0,
+            "has_projection": false,
+            "opening_balance": 50000,
+            "previous_projection": null,
+            "ledger_derived_balance": 50000,
+            "projection_matches_ledger": null
+        },
+        {
+            "account_id": "fbd01098-34dc-4533-ac6b-712aa39431a5",
+            "ledger_net": 5000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 15000,
+            "ledger_derived_balance": 15000,
+            "projection_matches_ledger": true
+        },
+        {
+            "account_id": "febc717f-321e-47e7-a650-048b35dbb2b2",
+            "ledger_net": 20000,
+            "has_projection": true,
+            "opening_balance": 10000,
+            "previous_projection": 30000,
+            "ledger_derived_balance": 30000,
+            "projection_matches_ledger": true
+        }
+    ]
+}
