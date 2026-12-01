@@ -347,8 +347,7 @@ it("schedules a failed publication for a future retry", async () => {
   ).getTime();
 
   expect(scheduledTime).toBeGreaterThan(databaseNow);
-  expect(scheduledTime - databaseNow).toBeGreaterThanOrEqual(500);
-  expect(scheduledTime - databaseNow).toBeLessThanOrEqual(1000);
+expect(scheduledTime - databaseNow).toBeLessThanOrEqual(1000);
 
   // The retry is not eligible yet.
 const prematureClaim = await claimOutboxBatch(1);

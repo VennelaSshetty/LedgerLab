@@ -209,7 +209,21 @@ const events = await claimOutboxBatch(
     try {
       await transport.publish(event);
 
-      const marked = await acknowledgeOutboxEvent(event);
+// Failure Lab: simulate a real publisher crash after Kafka
+// confirms publication but before PostgreSQL acknowledgement.
+if (
+  process.env.FAILURE_LAB_PAUSE_AFTER_KAFKA_PUBLISH === "true" &&
+  process.send
+) {
+  process.send({
+    type: "KAFKA_PUBLISHED_BEFORE_DB_ACK",
+    eventId: event.id,
+  });
+
+  await new Promise<void>(() => {});
+}
+
+const marked = await acknowledgeOutboxEvent(event);
 
       if (marked) {
         result.published++;

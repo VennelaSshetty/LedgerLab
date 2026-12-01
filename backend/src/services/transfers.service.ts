@@ -323,6 +323,20 @@ await client.query(
   ]
 );
 
+// Failure Lab: crash after all transfer SQL statements have executed,
+// but before PostgreSQL commits the transaction.
+if (
+  process.env.FAILURE_LAB_PAUSE_BEFORE_TRANSFER_COMMIT === "true" &&
+  process.send
+) {
+  process.send({
+    type: "TRANSFER_READY_BEFORE_COMMIT",
+    transferId: transfer.id,
+  });
+
+  await new Promise<void>(() => {});
+}
+
 // Commit all transfer operations atomically.
 commitStarted = true;
 await client.query("COMMIT");

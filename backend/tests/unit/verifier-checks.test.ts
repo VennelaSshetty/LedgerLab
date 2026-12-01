@@ -16,6 +16,7 @@ import { verifyI2DebitCredit } from "../../src/verifier/checks/i2-debit-credit";
 import { verifyI3NoNegativeBalances } from "../../src/verifier/checks/i3-no-negative-balances";
 import { verifyI5NoPartialTransfers } from "../../src/verifier/checks/i5-no-partial-transfers";
 import { verifyI6ProjectionConsistency } from "../../src/verifier/checks/i6-projection-consistency";
+import { verifyI4ExactlyOnce } from "../../src/verifier/checks/i4-exactly-once";
 
 function mockRows(rows: unknown[]) {
   queryMock.mockResolvedValue({ rows });
@@ -139,6 +140,42 @@ describe("Independent ledger verifier checks", () => {
     });
   });
 
+  describe("I4 - Exactly-once financial effect", () => {
+    it("passes when every idempotency record has a valid completed transfer", async () => {
+      mockRows([]);
+
+      const result = await verifyI4ExactlyOnce();
+
+      expect(result.status).toBe("PASS");
+      expect(result.invalidRecordCount).toBe("0");
+    });
+
+    it("fails when an idempotency record has an invalid transfer effect", async () => {
+      mockRows([
+        {
+          idempotency_record_id: "id-1",
+          transfer_id: "transfer-1",
+          reason: "Transfer does not have exactly two ledger entries",
+        },
+      ]);
+
+      const result = await verifyI4ExactlyOnce();
+
+      expect(result.status).toBe("FAIL");
+      expect(result.invalidRecordCount).toBe("1");
+    });
+
+    it("returns NOT VERIFIED when the database query fails", async () => {
+      queryMock.mockRejectedValueOnce(
+        new Error("Database unavailable"),
+      );
+
+      const result = await verifyI4ExactlyOnce();
+
+      expect(result.status).toBe("NOT VERIFIED");
+    });
+  });
+
   describe("I5 - No partial transfers", () => {
     it("passes when no invalid transfers are found", async () => {
       mockRows([]);
@@ -195,12 +232,13 @@ describe("Independent ledger verifier checks", () => {
       );
 
       const results = await Promise.all([
-        verifyI1TotalMoney(),
-        verifyI2DebitCredit(),
-        verifyI3NoNegativeBalances(),
-        verifyI5NoPartialTransfers(),
-        verifyI6ProjectionConsistency(),
-      ]);
+  verifyI1TotalMoney(),
+  verifyI2DebitCredit(),
+  verifyI3NoNegativeBalances(),
+  verifyI4ExactlyOnce(),
+  verifyI5NoPartialTransfers(),
+  verifyI6ProjectionConsistency(),
+]);
 
       expect(
         results.every((result) => result.status === "NOT VERIFIED"),

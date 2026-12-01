@@ -383,26 +383,56 @@ it("reconciles baseline and outage workloads against transfer and outbox states"
   }
 
   // Baseline workload was not published.
+   // Baseline workload was not published.
+  const baselineMismatches = baselineResults.filter(
+    (row) =>
+      row.pending_count !== 1 ||
+      row.published_count !== 0 ||
+      row.processing_count !== 0 ||
+      row.failed_count !== 0,
+  );
+
   expect(
-    baselineResults.every(
-      (row) =>
-        row.pending_count === 1 &&
-        row.published_count === 0 &&
-        row.processing_count === 0 &&
-        row.failed_count === 0,
-    ),
-  ).toBe(true);
+    baselineMismatches,
+    `Baseline reconciliation mismatches:\n${JSON.stringify(
+      baselineMismatches.slice(0, 10),
+      null,
+      2,
+    )}`,
+  ).toHaveLength(0);
+
+  console.log(
+  "\n========== OUTAGE RECONCILIATION MISMATCHES ==========",
+);
+
+console.table(
+  outageResults.filter(
+    (row) =>
+      row.published_count !== 1 ||
+      row.pending_count !== 0 ||
+      row.processing_count !== 0 ||
+      row.failed_count !== 0,
+  ),
+);
 
   // Outage workload was fully recovered and published.
+    // Outage workload was fully recovered and published.
+  const outageMismatches = outageResults.filter(
+    (row) =>
+      row.published_count !== 1 ||
+      row.pending_count !== 0 ||
+      row.processing_count !== 0 ||
+      row.failed_count !== 0,
+  );
+
   expect(
-    outageResults.every(
-      (row) =>
-        row.published_count === 1 &&
-        row.pending_count === 0 &&
-        row.processing_count === 0 &&
-        row.failed_count === 0,
-    ),
-  ).toBe(true);
+    outageMismatches,
+    `Outage reconciliation mismatches:\n${JSON.stringify(
+      outageMismatches.slice(0, 10),
+      null,
+      2,
+    )}`,
+  ).toHaveLength(0);
 
   console.log("\n========== WORKLOAD RECONCILIATION ==========");
   console.log("                         Baseline    Outage");
