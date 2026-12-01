@@ -1,5 +1,4 @@
 import { spawn, spawnSync } from "node:child_process";
-import { setTimeout as delay } from "node:timers/promises";
 
 const npmCli = process.env.npm_execpath;
 
@@ -117,64 +116,7 @@ runTests(
   processCrashEnv
 );
 
-// 5. Reset the Failure Lab Kafka topic after the tests.
-console.log("\nResetting the Failure Lab Kafka topic...\n");
-
-const deleteTopic = spawnSync(
-  "docker",
-  [
-    "exec",
-    "ledgerlab-kafka",
-    "/opt/kafka/bin/kafka-topics.sh",
-    "--bootstrap-server",
-    "localhost:9092",
-    "--delete",
-    "--topic",
-    "ledger.transfer-events.failure-lab.v1",
-  ],
-  { stdio: "inherit" }
-);
-
-if (deleteTopic.status !== 0) {
-  console.error("Could not delete the Failure Lab topic.");
-  process.exit(1);
-}
-
-await delay(3000);
-
-const createTopic = spawnSync(
-  "docker",
-  [
-    "exec",
-    "ledgerlab-kafka",
-    "/opt/kafka/bin/kafka-topics.sh",
-    "--bootstrap-server",
-    "localhost:9092",
-    "--create",
-    "--topic",
-    "ledger.transfer-events.failure-lab.v1",
-    "--partitions",
-    "3",
-    "--replication-factor",
-    "1",
-    "--config",
-    "min.insync.replicas=1",
-    "--config",
-    "cleanup.policy=delete",
-    "--config",
-    "retention.ms=604800000",
-  ],
-  { stdio: "inherit" }
-);
-
-if (createTopic.status !== 0) {
-  console.error("Could not recreate the Failure Lab topic.");
-  process.exit(1);
-}
-
-console.log("Failure Lab topic is clean and ready.");
-
-// 6. Start the Failure Lab server only after every test passes.
+// 5. Start the Failure Lab server only after every test passes.
 console.log("\nAll tests passed. Starting Failure Lab...\n");
 
 const failureLabEnv = {

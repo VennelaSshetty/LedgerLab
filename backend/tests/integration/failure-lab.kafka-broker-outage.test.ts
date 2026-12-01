@@ -1,4 +1,3 @@
-
 import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
@@ -11,15 +10,13 @@ import {
 } from "../helpers/transfer-stress-fixtures";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
-import {
-  publishOutboxBatch,
-} from "../../src/services/outbox-publisher.service";
-import {
-  KafkaOutboxTransport,
-} from "../../src/services/kafka-outbox.transport";
+import { publishOutboxBatch } from "../../src/services/outbox-publisher.service";
+import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
 
 const CONTAINER = "ledgerlab-kafka";
-const TOPIC = "ledger.transfer-events.failure-lab.v1";
+
+// Dedicated topic for this test. Never use the Failure Lab runtime topic.
+const TOPIC = "ledger.transfer-events.kafka-outage-test.v1";
 
 function docker(args: string[]): string {
   return execFileSync("docker", args, {
@@ -51,6 +48,41 @@ async function waitForKafka(timeoutMs = 60_000): Promise<void> {
   throw new Error("Kafka did not become ready within 60 seconds");
 }
 
+function ensureTestTopicExists(): void {
+  docker([
+    "exec",
+    CONTAINER,
+    "/opt/kafka/bin/kafka-topics.sh",
+    "--bootstrap-server",
+    "localhost:9092",
+    "--create",
+    "--if-not-exists",
+    "--topic",
+    TOPIC,
+    "--partitions",
+    "3",
+    "--replication-factor",
+    "1",
+    "--config",
+    "min.insync.replicas=1",
+    "--config",
+    "cleanup.policy=delete",
+    "--config",
+    "retention.ms=604800000",
+  ]);
+
+  docker([
+    "exec",
+    CONTAINER,
+    "/opt/kafka/bin/kafka-topics.sh",
+    "--bootstrap-server",
+    "localhost:9092",
+    "--describe",
+    "--topic",
+    TOPIC,
+  ]);
+}
+
 describe("Failure Lab: Kafka broker outage", () => {
   it(
     "commits transfers during a real Kafka outage and publishes their outbox events after recovery",
@@ -68,16 +100,9 @@ describe("Failure Lab: Kafka broker outage", () => {
         );
       }
 
-      docker([
-        "exec",
-        CONTAINER,
-        "/opt/kafka/bin/kafka-topics.sh",
-        "--bootstrap-server",
-        "localhost:9092",
-        "--describe",
-        "--topic",
-        TOPIC,
-      ]);
+      // Create the dedicated test topic if this is its first use.
+      // Existing messages are preserved between test runs.
+      ensureTestTopicExists();
 
       const previousBrokers = process.env.KAFKA_BROKERS;
       const previousTopic = process.env.KAFKA_TOPIC;
@@ -174,7 +199,8 @@ describe("Failure Lab: Kafka broker outage", () => {
 
         console.log("Kafka broker is healthy again.");
 
-        // Publish only this experiment's event.
+        // KafkaOutboxTransport reads KAFKA_TOPIC in its constructor.
+        // At this point it is configured to use the dedicated test topic.
         transport = new KafkaOutboxTransport();
         await transport.connect();
 
