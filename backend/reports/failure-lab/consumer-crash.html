@@ -18,14 +18,14 @@ small { color: #666; }
 </head>
 <body>
 <h1>LedgerLab — Failure Lab Report</h1>
-<small>Generated: 2026-12-01T14:19:33.789Z</small>
+<small>Generated: 2026-12-01T20:18:03.740Z</small>
 
 <section>
 <h2>Consumer Crash</h2>
 <p><strong>Baseline:</strong> Kafka consumer processing events normally</p>
 <p><strong>Fault injected:</strong> Consumer process terminated after database commit but before offset commit</p>
 <p><strong>Recovery:</strong> Replacement consumer processed the redelivered event and committed its offset</p>
-<p><strong>Recovery duration:</strong> 5705.13 ms</p>
+<p><strong>Recovery duration:</strong> 6380.05 ms</p>
 <p><strong>Recovery confirmed by:</strong> Redelivered event acknowledged and Kafka offset committed</p>
 <p><strong>Observed operation availability:</strong> Not measured</p>
 </section>
