@@ -57,6 +57,9 @@ const outboxBacklog = new Gauge({
   registers: [registry],
 });
 
+outboxBacklog.set({ status: "PENDING" }, 0);
+outboxBacklog.set({ status: "PROCESSING" }, 0);
+
 const reconciliationMismatches = new Gauge({
   name: "ledgerlab_reconciliation_mismatches",
   help: "Number of reconciliation issues detected.",
@@ -79,7 +82,7 @@ export async function refreshReconciliationMismatches(): Promise<void> {
 
 export async function refreshOutboxBacklog(): Promise<void> {
   const result = await pool.query<{ status: string; count: string }>(
-   `
+    `
 SELECT status, COUNT(*)::text AS count
 FROM outbox
 WHERE status IN ('PENDING', 'PROCESSING')
@@ -88,6 +91,9 @@ GROUP BY status
   );
 
   outboxBacklog.reset();
+
+  outboxBacklog.set({ status: "PENDING" }, 0);
+  outboxBacklog.set({ status: "PROCESSING" }, 0);
 
   for (const row of result.rows) {
     outboxBacklog.set(
