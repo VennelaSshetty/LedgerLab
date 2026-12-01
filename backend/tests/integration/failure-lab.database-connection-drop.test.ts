@@ -11,6 +11,7 @@ import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 describe("Failure Lab: database connection drops", () => {
   it("recovers after a PostgreSQL connection reset without duplicating a transfer", async () => {
@@ -124,7 +125,18 @@ console.log("Availability:", metrics.getAvailabilityStatistics());
       );
 
       expect(transferCount.rows[0].count).toBe("1");
-      await verifyFailureLabInvariants();
+      const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "Database Connection Drop",
+  baseline: "Database connections available and transfers operational",
+  fault: "Database connection interrupted during a transfer",
+  recovery: "Connection restored and same idempotency-key retry committed",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
       console.log(
         "Scenario 2 passed: database connection recovered and exactly one transfer was committed.",
       );

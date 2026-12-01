@@ -12,6 +12,7 @@ import {
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -501,7 +502,17 @@ console.log("Recovery:", recovery);
 
       expect(balanceByAccount.get(senderId)).toBe("90000");
       expect(balanceByAccount.get(receiverId)).toBe("10000");
-      await verifyFailureLabInvariants();
+      const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "Publisher Crash",
+  baseline: "Outbox publisher processing pending events normally",
+  fault: "Publisher terminated after Kafka publication but before PostgreSQL acknowledgement",
+  recovery: "Publisher recovered and acknowledged the outbox event",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  invariants: invariantResults,
+});
       console.log(
         "Scenario 5 passed: publisher crashed after Kafka publication, lease recovery republished the event, and duplicate delivery produced no duplicate financial effects.",
       );

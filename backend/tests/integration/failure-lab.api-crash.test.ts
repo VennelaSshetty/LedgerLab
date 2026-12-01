@@ -11,6 +11,7 @@ import {
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -375,7 +376,18 @@ expect(finalState.rows[0]).toEqual({
       expect(finalBalanceById.get(senderId)).toBe("90000");
       expect(finalBalanceById.get(receiverId)).toBe("10000");
       
-      await verifyFailureLabInvariants();
+      const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "API Crash",
+  baseline: "API processing transfer requests normally",
+  fault: "API process terminated before database COMMIT",
+  recovery: "API restarted and same idempotency-key retry committed successfully",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
 
       console.log(
         "Scenario 6 passed: API process crashed before COMMIT, PostgreSQL rolled back the transaction, and retry created exactly one complete transfer.",

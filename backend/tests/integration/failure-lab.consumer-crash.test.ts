@@ -14,6 +14,7 @@ import {
 } from "../helpers/transfer-stress-fixtures";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 const TOPIC = `ledger.failure-lab.consumer-crash-${suffix}`;
@@ -372,7 +373,17 @@ console.log("Recovery:", recovery);
       expect(finalResult.rows[0].statement_count).toBe("1");
       expect(finalResult.rows[0].projection_balance).toBe("90000");
 
-      await verifyFailureLabInvariants();
+      const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "Consumer Crash",
+  baseline: "Kafka consumer processing events normally",
+  fault: "Consumer process terminated after database commit but before offset commit",
+  recovery: "Replacement consumer processed the redelivered event and committed its offset",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  invariants: invariantResults,
+});
 
       console.log(
         "Scenario 4 passed: real consumer crash, Kafka redelivery, and exactly one committed projection effect.",

@@ -1,6 +1,7 @@
 import { checkAllInvariants } from "../../src/verifier/check-all";
+import type { VerificationResult } from "../../src/verifier/check-all";
 
-export async function verifyFailureLabInvariants(): Promise<void> {
+export async function verifyFailureLabInvariants(): Promise<VerificationResult[]> {
   const results = await checkAllInvariants();
 
   console.log("\n===== POST-RECOVERY INVARIANT CHECK =====");
@@ -24,4 +25,6 @@ export async function verifyFailureLabInvariants(): Promise<void> {
   }
 
   console.log("All six invariants PASSED after recovery.\n");
+
+  return results;
 }

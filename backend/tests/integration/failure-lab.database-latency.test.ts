@@ -12,6 +12,7 @@ import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 describe("Failure Lab: database latency", () => {
   it("completes a transfer under injected PostgreSQL latency and cleans up the fault", async () => {
@@ -48,9 +49,10 @@ describe("Failure Lab: database latency", () => {
         200,
       );
 
-      let results;
+     let results;
+let recovery: { recoveryTimeMs: number; confirmedBy: string } | undefined;
 
-      try {
+try {
         results = await executeStressTransfers(
           [transfer],
           server.baseUrl,
@@ -61,8 +63,7 @@ describe("Failure Lab: database latency", () => {
        const recoveryStartedAt = metrics.startRecoveryTimer();
 
 await controller.removeFault(fault.id);
-
-const recovery = metrics.recordRecovery(
+recovery = metrics.recordRecovery(
   recoveryStartedAt,
   "PostgreSQL latency fault removed",
 );
@@ -99,7 +100,23 @@ console.log("Availability:", metrics.getAvailabilityStatistics());
 
       expect(balanceById.get(senderId)).toBe("90000");
       expect(balanceById.get(receiverId)).toBe("10000");
-      await verifyFailureLabInvariants();
+
+      if (!recovery) {
+  throw new Error("Database latency recovery was not recorded");
+}
+
+      const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "Database Latency",
+  baseline: "PostgreSQL operating with normal response latency",
+  fault: "Artificial database latency injected through Toxiproxy",
+  recovery: "Database latency fault removed",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
       console.log("Scenario 1 passed: transfer completed under database latency.");
     } finally {
       await controller.cleanup();

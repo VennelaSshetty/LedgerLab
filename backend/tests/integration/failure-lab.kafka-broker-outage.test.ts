@@ -15,6 +15,7 @@ import type { WorkloadTransfer } from "../../src/workload/types";
 import { publishOutboxBatch } from "../../src/services/outbox-publisher.service";
 import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 
 const CONTAINER = "ledgerlab-kafka";
 
@@ -284,7 +285,18 @@ console.log(
         expect(balanceById.get(senderId)).toBe("90000");
         expect(balanceById.get(receiverId)).toBe("10000");
         
-        await verifyFailureLabInvariants();
+        const invariantResults = await verifyFailureLabInvariants();
+
+await writeFailureLabReport({
+  scenario: "Kafka Broker Outage",
+  baseline: "Kafka broker available and outbox publishing operational",
+  fault: "Kafka broker stopped during transfer processing",
+  recovery: "Kafka restarted and pending outbox event successfully published",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
         console.log(
           "Scenario 3 passed: financial transfer survived Kafka outage and its outbox event was published after recovery.",
         );

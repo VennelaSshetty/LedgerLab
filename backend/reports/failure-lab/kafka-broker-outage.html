@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka Broker Outage - LedgerLab Failure Report</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 1000px; margin: 40px auto; padding: 0 20px; color: #222; }
+h1 { color: #243b53; }
+section { margin: 24px 0; padding: 18px; border: 1px solid #ddd; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+th { background: #f1f5f9; }
+.pass { color: #16803c; font-weight: bold; }
+.fail { color: #c62828; font-weight: bold; }
+small { color: #666; }
+</style>
+</head>
+<body>
+<h1>LedgerLab — Failure Lab Report</h1>
+<small>Generated: 2026-12-01T14:12:15.032Z</small>
+
+<section>
+<h2>Kafka Broker Outage</h2>
+<p><strong>Baseline:</strong> Kafka broker available and outbox publishing operational</p>
+<p><strong>Fault injected:</strong> Kafka broker stopped during transfer processing</p>
+<p><strong>Recovery:</strong> Kafka restarted and pending outbox event successfully published</p>
+<p><strong>Recovery duration:</strong> 17677.27 ms</p>
+<p><strong>Recovery confirmed by:</strong> successful outbox publication</p>
+<p><strong>Observed operation availability:</strong> 100.00% (1/1 successful operations; 0 failed)</p>
+</section>
+
+<section>
+<h2>Post-recovery invariant verification</h2>
+<table>
+<thead>
+<tr><th>Invariant</th><th>Name</th><th>Status</th><th>Result</th></tr>
+</thead>
+<tbody>
+        <tr>
+          <td>I1</td>
+          <td>Total money conservation</td>
+          <td class="pass">PASS</td>
+          <td>Total current account balances match the original opening balances.</td>
+        </tr>
+        <tr>
+          <td>I2</td>
+          <td>Debit-credit equality</td>
+          <td class="pass">PASS</td>
+          <td>Total debits equal total credits, and every transfer is individually balanced.</td>
+        </tr>
+        <tr>
+          <td>I3</td>
+          <td>No negative balances</td>
+          <td class="pass">PASS</td>
+          <td>No accounts have negative balances.</td>
+        </tr>
+        <tr>
+          <td>I4</td>
+          <td>Exactly-once financial effect</td>
+          <td class="pass">PASS</td>
+          <td>Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.</td>
+        </tr>
+        <tr>
+          <td>I5</td>
+          <td>No partial transfers</td>
+          <td class="pass">PASS</td>
+          <td>Every transfer has ledger entries consistent with its status, amount, and accounts.</td>
+        </tr>
+        <tr>
+          <td>I6</td>
+          <td>Projection-versus-ledger consistency</td>
+          <td class="pass">PASS</td>
+          <td>Every account balance matches its opening balance and ledger entries.</td>
+        </tr></tbody>
+</table>
+</section>
+</body>
+</html>
