@@ -8,6 +8,7 @@ import {
   refreshOutboxBacklog,
   refreshKafkaConsumerLag,
   refreshReconciliationMismatches,
+  refreshHttpErrorRate,
   registry,
 } from "./observability/metrics";
 
@@ -17,11 +18,13 @@ app.use(metricsMiddleware);
 
 app.get("/metrics", async (_req, res, next) => {
   try {
-   await Promise.all([
-  refreshOutboxBacklog().catch(() => undefined),
-  refreshKafkaConsumerLag().catch(() => undefined),
-  refreshReconciliationMismatches().catch(() => undefined),
-]);
+    refreshHttpErrorRate();
+
+    await Promise.all([
+      refreshOutboxBacklog().catch(() => undefined),
+      refreshKafkaConsumerLag().catch(() => undefined),
+      refreshReconciliationMismatches().catch(() => undefined),
+    ]);
 
     res.set("Content-Type", registry.contentType);
     res.end(await registry.metrics());

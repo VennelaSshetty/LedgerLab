@@ -13,8 +13,52 @@ import { KafkaJS } from "@confluentinc/kafka-javascript";
 
 import { getReconciliationSnapshot } from "../services/reconciliation-data.service";
 import { reconcileBalances } from "../services/reconciliation.service";
+import { AnomalyDetector } from "./anomaly-detector";
 
 export const registry = new Registry();
+
+const latencyDetector = new AnomalyDetector();
+const errorRateDetector = new AnomalyDetector();
+const outboxDetector = new AnomalyDetector();
+
+const anomaliesDetected = new Gauge({
+  name: "ledgerlab_anomalies_detected",
+  help: "Current anomaly state by metric (1 = anomaly, 0 = normal).",
+  labelNames: ["metric"],
+  registers: [registry],
+});
+
+const anomalyEvents = new Counter({
+  name: "ledgerlab_anomaly_events_total",
+  help: "Number of newly detected anomaly episodes.",
+  labelNames: ["metric"],
+  registers: [registry],
+});
+
+const previousAnomalyState = new Map<string, boolean>();
+
+for (const metric of ["latency", "error_rate", "outbox_backlog"]) {
+  anomaliesDetected.set({ metric }, 0);
+  previousAnomalyState.set(metric, false);
+}
+
+function recordAnomaly(
+  metric: string,
+  isAnomaly: boolean,
+): void {
+  anomaliesDetected.set(
+    { metric },
+    isAnomaly ? 1 : 0,
+  );
+
+  const wasAnomaly = previousAnomalyState.get(metric) ?? false;
+
+  if (isAnomaly && !wasAnomaly) {
+    anomalyEvents.inc({ metric });
+  }
+
+  previousAnomalyState.set(metric, isAnomaly);
+}
 
 const httpRequestsTotal = new Counter({
   name: "ledgerlab_http_requests_total",
@@ -95,12 +139,40 @@ GROUP BY status
   outboxBacklog.set({ status: "PENDING" }, 0);
   outboxBacklog.set({ status: "PROCESSING" }, 0);
 
-  for (const row of result.rows) {
-    outboxBacklog.set(
-      { status: row.status },
-      Number(row.count),
-    );
+  let totalBacklog = 0;
+
+for (const row of result.rows) {
+  const count = Number(row.count);
+
+  outboxBacklog.set(
+    { status: row.status },
+    count,
+  );
+
+  totalBacklog += count;
+}
+
+const backlogResult = outboxDetector.observe(totalBacklog);
+
+recordAnomaly("outbox_backlog", backlogResult.isAnomaly);
+}
+
+let requestSamples = 0;
+let errorSamples = 0;
+
+export function refreshHttpErrorRate(): void {
+  if (requestSamples === 0) {
+    return;
   }
+
+  const errorRate = errorSamples / requestSamples;
+
+  const result = errorRateDetector.observe(errorRate);
+
+  recordAnomaly("error_rate", result.isAnomaly);
+
+  requestSamples = 0;
+  errorSamples = 0;
 }
 
 export const metricsMiddleware: RequestHandler = (
@@ -125,7 +197,17 @@ export const metricsMiddleware: RequestHandler = (
       Number(process.hrtime.bigint() - start) / 1_000_000_000;
 
     httpRequestsTotal.inc(labels);
-    httpRequestDuration.observe(labels, durationSeconds);
+httpRequestDuration.observe(labels, durationSeconds);
+
+requestSamples++;
+
+if (res.statusCode >= 400) {
+  errorSamples++;
+}
+
+const latencyResult = latencyDetector.observe(durationSeconds);
+
+recordAnomaly("latency", latencyResult.isAnomaly);
   });
 
   next();

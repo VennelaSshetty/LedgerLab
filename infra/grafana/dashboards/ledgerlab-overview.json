@@ -1,129 +1,229 @@
 {
-  "uid": "ledgerlab-overview",
-  "title": "LedgerLab System Health",
-  "tags": ["ledgerlab", "observability"],
-  "timezone": "browser",
-  "schemaVersion": 39,
-  "version": 1,
-  "refresh": "15s",
-  "time": {
-    "from": "now-1h",
-    "to": "now"
-  },
-  "panels": [
-    {
-      "id": 1,
-      "title": "HTTP Request Latency (P95)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 0},
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(ledgerlab_http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "P95 latency",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 2,
-      "title": "HTTP Error Rate (%)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 0},
-      "targets": [
-        {
-          "expr": "(100 * sum(rate(ledgerlab_http_requests_total{status_code=~\"4..|5..\"}[5m])) / clamp_min(sum(rate(ledgerlab_http_requests_total[5m])), 0.000001)) or vector(0)",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 3,
-      "title": "Outbox Backlog",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 9},
-      "targets": [
-        {
-          "expr": "sum(ledgerlab_outbox_backlog)",
-          "legendFormat": "Outstanding events",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 4,
-      "title": "Kafka Consumer Lag",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 9},
-      "targets": [
-        {
-          "expr": "sum(ledgerlab_kafka_consumer_lag)",
-          "legendFormat": "Total consumer lag",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 5,
-      "title": "Reconciliation Mismatches",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 9},
-      "targets": [
-        {
-          "expr": "ledgerlab_reconciliation_mismatches",
-          "legendFormat": "Mismatches",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      }
-    }
-  ]
+    "uid":  "ledgerlab-overview",
+    "title":  "LedgerLab System Health",
+    "tags":  [
+                 "ledgerlab",
+                 "observability"
+             ],
+    "timezone":  "browser",
+    "schemaVersion":  39,
+    "version":  2,
+    "refresh":  "15s",
+    "time":  {
+                 "from":  "now-1h",
+                 "to":  "now"
+             },
+    "panels":  [
+                   {
+                       "id":  1,
+                       "title":  "HTTP Request Latency (P95)",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  12,
+                                       "x":  0,
+                                       "y":  0
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "histogram_quantile(0.95, sum by (le) (rate(ledgerlab_http_request_duration_seconds_bucket[5m])))",
+                                           "legendFormat":  "P95 latency",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "s"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  2,
+                       "title":  "HTTP Error Rate (%)",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  12,
+                                       "x":  12,
+                                       "y":  0
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "(100 * sum(rate(ledgerlab_http_requests_total{status_code=~\"4..|5..\"}[5m])) / clamp_min(sum(rate(ledgerlab_http_requests_total[5m])), 0.000001)) or vector(0)",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "percent"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  3,
+                       "title":  "Outbox Backlog",
+                       "type":  "stat",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  8,
+                                       "x":  0,
+                                       "y":  9
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "sum(ledgerlab_outbox_backlog)",
+                                           "legendFormat":  "Outstanding events",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  4,
+                       "title":  "Kafka Consumer Lag",
+                       "type":  "stat",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  8,
+                                       "x":  8,
+                                       "y":  9
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "sum(ledgerlab_kafka_consumer_lag)",
+                                           "legendFormat":  "Total consumer lag",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  5,
+                       "title":  "Reconciliation Mismatches",
+                       "type":  "stat",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  8,
+                                       "x":  16,
+                                       "y":  9
+                                   },
+                       "targets":  [
+                                       {
+                                           "expr":  "ledgerlab_reconciliation_mismatches",
+                                           "legendFormat":  "Mismatches",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  6,
+                       "title":  "Anomaly Status",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  15,
+                                       "w":  12,
+                                       "x":  0,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{metric}}",
+                                           "expr":  "ledgerlab_anomalies_detected",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "min":  0,
+                                                            "unit":  "short",
+                                                            "max":  1
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  7,
+                       "title":  "Anomaly Events",
+                       "type":  "timeseries",
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "prometheus"
+                                      },
+                       "gridPos":  {
+                                       "y":  15,
+                                       "w":  12,
+                                       "x":  12,
+                                       "h":  8
+                                   },
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{metric}}",
+                                           "expr":  "sum by (metric) (ledgerlab_anomaly_events_total)",
+                                           "refId":  "A"
+                                       }
+                                   ],
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   }
+               ]
 }
