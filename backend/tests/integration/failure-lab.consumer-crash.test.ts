@@ -12,6 +12,8 @@ import {
   createStressFixture,
   startStressServer,
 } from "../helpers/transfer-stress-fixtures";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 const TOPIC = `ledger.failure-lab.consumer-crash-${suffix}`;
@@ -178,6 +180,8 @@ describe("Failure Lab: consumer process crash", () => {
 
       server = await startStressServer();
 
+      const metrics = new RecoveryMetrics();
+
 const [senderId, receiverId] = fixture.accountIds;
 
 const transferRequest = {
@@ -317,6 +321,8 @@ expect(executionResults[0].outcome).toBe("SUCCESS");
 
       console.log("First consumer process terminated.");
 
+      const recoveryStartedAt = metrics.startRecoveryTimer();
+
       // Restart with the SAME topic, group, and consumer name.
       // The offset is still uncommitted, so Kafka must redeliver.
    recoveryWorker = startWorker(false);
@@ -330,6 +336,13 @@ const [readyMessage, recoveredMessage] = await Promise.all([
       expect(recoveredMessage.eventId).toBe(eventId);
 
       console.log("Redelivered event safely acknowledged.");
+
+      const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "Redelivered event acknowledged and Kafka offset committed",
+);
+
+console.log("Recovery:", recovery);
 
       const finalResult = await adminPool.query<{
         processed_count: string;
@@ -358,6 +371,8 @@ const [readyMessage, recoveredMessage] = await Promise.all([
       expect(finalResult.rows[0].processed_count).toBe("1");
       expect(finalResult.rows[0].statement_count).toBe("1");
       expect(finalResult.rows[0].projection_balance).toBe("90000");
+
+      await verifyFailureLabInvariants();
 
       console.log(
         "Scenario 4 passed: real consumer crash, Kafka redelivery, and exactly one committed projection effect.",

@@ -1,20 +1,5 @@
-
 import { verifierPool } from "../db/verifier-pool";
-
-import { verifyI1TotalMoney } from "./checks/i1-total-money";
-import { verifyI2DebitCredit } from "./checks/i2-debit-credit";
-import { verifyI3NoNegativeBalances } from "./checks/i3-no-negative-balances";
-import { verifyI5NoPartialTransfers } from "./checks/i5-no-partial-transfers";
-import { verifyI6ProjectionConsistency } from "./checks/i6-projection-consistency";
-
-type CheckStatus = "PASS" | "FAIL" | "NOT VERIFIED";
-
-interface VerificationResult {
-  invariant: string;
-  name: string;
-  status: CheckStatus;
-  message: string;
-}
+import { checkAllInvariants } from "./check-all";
 
 async function runVerification(): Promise<void> {
   console.log("\n========================================");
@@ -22,24 +7,7 @@ async function runVerification(): Promise<void> {
   console.log("========================================\n");
 
   try {
-    const results: VerificationResult[] = await Promise.all([
-      verifyI1TotalMoney(),
-      verifyI2DebitCredit(),
-      verifyI3NoNegativeBalances(),
-
-      // I4 requires acknowledgement-history recording.
-      // It remains unverified until that implementation exists.
-      Promise.resolve({
-        invariant: "I4",
-        name: "Acknowledged transfer exactly once",
-        status: "NOT VERIFIED" as const,
-        message:
-          "Acknowledgement history recording has not been implemented.",
-      }),
-
-      verifyI5NoPartialTransfers(),
-      verifyI6ProjectionConsistency(),
-    ]);
+    const results = await checkAllInvariants();
 
     for (const result of results) {
       console.log(
@@ -56,7 +24,7 @@ async function runVerification(): Promise<void> {
       (result) => result.status === "NOT VERIFIED",
     );
 
-    const overallStatus: CheckStatus = hasFailure
+    const overallStatus = hasFailure
       ? "FAIL"
       : hasUnverified
         ? "NOT VERIFIED"

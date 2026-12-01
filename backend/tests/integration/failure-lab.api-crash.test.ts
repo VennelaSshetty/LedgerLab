@@ -9,6 +9,8 @@ import {
   startStressServer,
 } from "../helpers/transfer-stress-fixtures";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -122,6 +124,8 @@ describe("Failure Lab: API process crash before transaction commit", () => {
 
       const [senderId, receiverId] = fixture.accountIds;
 
+      const metrics = new RecoveryMetrics();
+
       const transferRequest = {
         requestId: `api-crash-${suffix}`,
         correlationId: `api-crash-${suffix}`,
@@ -185,6 +189,8 @@ describe("Failure Lab: API process crash before transaction commit", () => {
       await terminateWorker(apiWorker);
 
       console.log("API child process terminated before COMMIT.");
+
+      const recoveryStartedAt = metrics.startRecoveryTimer();
 
       // The HTTP request must not be treated as a successful response.
       const interruptedResponse = await pendingRequest;
@@ -280,6 +286,17 @@ describe("Failure Lab: API process crash before transaction commit", () => {
       expect(retryResults).toHaveLength(1);
       expect(retryResults[0].outcome).toBe("SUCCESS");
 
+      metrics.recordOperation(false);
+metrics.recordOperation(true);
+
+const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "Same idempotency-key retry successfully committed",
+);
+
+console.log("Recovery:", recovery);
+console.log("Availability:", metrics.getAvailabilityStatistics());
+
 // Verify exactly one complete transfer now exists.
 const committedTransfer = await adminPool.query<{
   id: string;
@@ -357,6 +374,8 @@ expect(finalState.rows[0]).toEqual({
 
       expect(finalBalanceById.get(senderId)).toBe("90000");
       expect(finalBalanceById.get(receiverId)).toBe("10000");
+      
+      await verifyFailureLabInvariants();
 
       console.log(
         "Scenario 6 passed: API process crashed before COMMIT, PostgreSQL rolled back the transaction, and retry created exactly one complete transfer.",

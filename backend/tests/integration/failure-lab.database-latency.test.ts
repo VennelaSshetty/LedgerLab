@@ -10,10 +10,13 @@ import {
 } from "../helpers/transfer-stress-fixtures";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 describe("Failure Lab: database latency", () => {
   it("completes a transfer under injected PostgreSQL latency and cleans up the fault", async () => {
     const controller = new FaultController({ enabled: true });
+    const metrics = new RecoveryMetrics();
 
     const fixture = await createStressFixture([
       "100000",
@@ -55,12 +58,25 @@ describe("Failure Lab: database latency", () => {
           30_000,
         );
       } finally {
-        await controller.removeFault(fault.id);
-        console.log("PostgreSQL latency fault removed.");
+       const recoveryStartedAt = metrics.startRecoveryTimer();
+
+await controller.removeFault(fault.id);
+
+const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "PostgreSQL latency fault removed",
+);
+
+console.log("PostgreSQL latency fault removed.");
+console.log("Recovery time:", recovery);
       }
 
       expect(results).toHaveLength(1);
       expect(results[0].outcome).toBe("SUCCESS");
+
+      metrics.recordOperation(results[0].outcome === "SUCCESS");
+
+console.log("Availability:", metrics.getAvailabilityStatistics());
 
       // Verify through the direct admin connection, not the application proxy.
       const balances = await adminPool.query<{
@@ -83,7 +99,7 @@ describe("Failure Lab: database latency", () => {
 
       expect(balanceById.get(senderId)).toBe("90000");
       expect(balanceById.get(receiverId)).toBe("10000");
-
+      await verifyFailureLabInvariants();
       console.log("Scenario 1 passed: transfer completed under database latency.");
     } finally {
       await controller.cleanup();

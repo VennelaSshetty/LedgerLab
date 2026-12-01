@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
+
 import { describe, expect, it } from "vitest";
 
 import { adminPool } from "../helpers/admin-pool";
@@ -12,6 +14,7 @@ import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
 import { publishOutboxBatch } from "../../src/services/outbox-publisher.service";
 import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 
 const CONTAINER = "ledgerlab-kafka";
 
@@ -87,6 +90,7 @@ describe("Failure Lab: Kafka broker outage", () => {
   it(
     "commits transfers during a real Kafka outage and publishes their outbox events after recovery",
     async () => {
+        const metrics = new RecoveryMetrics();
       const initialStatus = docker([
         "inspect",
         CONTAINER,
@@ -118,6 +122,7 @@ describe("Failure Lab: Kafka broker outage", () => {
       let server: Awaited<ReturnType<typeof startStressServer>> | undefined;
       let transport: KafkaOutboxTransport | undefined;
       let brokerStopped = false;
+      let recoveryStartedAt: number | undefined;
 
       try {
         server = await startStressServer();
@@ -153,6 +158,15 @@ describe("Failure Lab: Kafka broker outage", () => {
         expect(results[0].outcome).toBe("SUCCESS");
 
         console.log("Transfer committed successfully while Kafka was down.");
+
+for (const result of results) {
+  metrics.recordOperation(result.outcome === "SUCCESS");
+}
+
+console.log(
+  "Transaction availability during Kafka outage:",
+  metrics.getAvailabilityStatistics(),
+);
 
         const transferResult = await adminPool.query<{
           id: string;
@@ -192,6 +206,7 @@ describe("Failure Lab: Kafka broker outage", () => {
         // Restore the actual Kafka broker.
         console.log("Restarting Kafka broker...");
 
+        recoveryStartedAt = metrics.startRecoveryTimer();
         docker(["start", CONTAINER]);
         brokerStopped = false;
 
@@ -214,6 +229,21 @@ describe("Failure Lab: Kafka broker outage", () => {
         expect(publishResult.published).toBe(1);
         expect(publishResult.failed).toBe(0);
         expect(publishResult.leaseLost).toBe(0);
+
+        if (recoveryStartedAt === undefined) {
+  throw new Error("Kafka recovery timer was not started");
+}
+
+const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "successful outbox publication",
+);
+
+console.log("Kafka recovery metrics:", recovery);
+console.log(
+  "Recovery statistics:",
+  metrics.getRecoveryStatistics(),
+);
 
         const outboxAfterRecovery = await adminPool.query<{
           status: string;
@@ -253,7 +283,8 @@ describe("Failure Lab: Kafka broker outage", () => {
 
         expect(balanceById.get(senderId)).toBe("90000");
         expect(balanceById.get(receiverId)).toBe("10000");
-
+        
+        await verifyFailureLabInvariants();
         console.log(
           "Scenario 3 passed: financial transfer survived Kafka outage and its outbox event was published after recovery.",
         );

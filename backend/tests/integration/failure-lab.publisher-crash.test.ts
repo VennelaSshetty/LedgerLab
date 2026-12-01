@@ -10,6 +10,8 @@ import {
   startStressServer,
 } from "../helpers/transfer-stress-fixtures";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -261,6 +263,8 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
       fixture = await createStressFixture(["100000", "0"]);
       server = await startStressServer();
 
+      const metrics = new RecoveryMetrics();
+
       // Create an isolated topic for this experiment.
       docker([
         "exec",
@@ -392,6 +396,8 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
 
       console.log("First publisher process terminated.");
 
+      const recoveryStartedAt = metrics.startRecoveryTimer();
+
       // The worker polls until the 2-second lease expires.
       // It then republishes the same outbox event and acknowledges it.
       recoveryPublisher = startPublisherWorker(transferId, false);
@@ -405,6 +411,13 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
       );
 
       expect(acknowledgement.type).toBe("OUTBOX_ACKNOWLEDGED");
+
+      const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "Outbox publication acknowledged in PostgreSQL",
+);
+
+console.log("Recovery:", recovery);
 
       const deliveries = await fourDeliveries;
 
@@ -488,7 +501,7 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
 
       expect(balanceByAccount.get(senderId)).toBe("90000");
       expect(balanceByAccount.get(receiverId)).toBe("10000");
-
+      await verifyFailureLabInvariants();
       console.log(
         "Scenario 5 passed: publisher crashed after Kafka publication, lease recovery republished the event, and duplicate delivery produced no duplicate financial effects.",
       );

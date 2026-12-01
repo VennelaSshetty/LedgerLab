@@ -9,11 +9,13 @@ import {
 } from "../helpers/transfer-stress-fixtures";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import type { WorkloadTransfer } from "../../src/workload/types";
+import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
+import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 describe("Failure Lab: database connection drops", () => {
   it("recovers after a PostgreSQL connection reset without duplicating a transfer", async () => {
     const controller = new FaultController({ enabled: true });
-
+    const metrics = new RecoveryMetrics();
     const fixture = await createStressFixture([
       "100000",
       "0",
@@ -44,6 +46,7 @@ describe("Failure Lab: database connection drops", () => {
       );
 
       let firstAttempt;
+      const recoveryStartedAt = metrics.startRecoveryTimer();
 
       try {
         firstAttempt = await executeStressTransfers(
@@ -57,10 +60,10 @@ describe("Failure Lab: database connection drops", () => {
           "Result while database connection was disrupted:",
           firstAttempt[0],
         );
-      } finally {
-        await controller.removeFault(fault.id);
-        console.log("PostgreSQL connection-reset fault removed.");
-      }
+     } finally {
+  await controller.removeFault(fault.id);
+  console.log("PostgreSQL connection-reset fault removed.");
+}
 
       expect(firstAttempt).toHaveLength(1);
 
@@ -78,7 +81,17 @@ describe("Failure Lab: database connection drops", () => {
 
       expect(retryResults).toHaveLength(1);
       expect(retryResults[0].outcome).toBe("SUCCESS");
+      
+      metrics.recordOperation(firstAttempt[0].outcome === "SUCCESS");
+metrics.recordOperation(retryResults[0].outcome === "SUCCESS");
 
+const recovery = metrics.recordRecovery(
+  recoveryStartedAt,
+  "same idempotency-key retry succeeded",
+);
+
+console.log("Recovery:", recovery);
+console.log("Availability:", metrics.getAvailabilityStatistics());
       // Verify using the direct admin connection, bypassing Toxiproxy.
       const balances = await adminPool.query<{
         id: string;
@@ -111,7 +124,7 @@ describe("Failure Lab: database connection drops", () => {
       );
 
       expect(transferCount.rows[0].count).toBe("1");
-
+      await verifyFailureLabInvariants();
       console.log(
         "Scenario 2 passed: database connection recovered and exactly one transfer was committed.",
       );
