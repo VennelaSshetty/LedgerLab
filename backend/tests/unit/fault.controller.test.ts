@@ -325,4 +325,54 @@ const removeToxic = vi.fn();
     expect(removeToxic).not.toHaveBeenCalled();
   });
 
+    it("injects and tracks a PostgreSQL connection reset fault", async () => {
+    const fault = await controller.injectResetPeer(
+      "ledgerlab-postgres",
+      "upstream",
+    );
+
+    expect(fault.type).toBe("reset_peer");
+    expect(fault.stream).toBe("upstream");
+    expect(controller.getActiveFaults()).toContainEqual(fault);
+
+    expect(addToxic).toHaveBeenCalledWith(
+      "ledgerlab-postgres",
+      expect.objectContaining({
+        type: "reset_peer",
+        stream: "upstream",
+        toxicity: 1,
+        attributes: {
+          timeout: 0,
+        },
+      }),
+    );
+  });
+
+  it("rejects an invalid reset timeout", async () => {
+    await expect(
+      controller.injectResetPeer(
+        "ledgerlab-postgres",
+        "upstream",
+        -1,
+      ),
+    ).rejects.toThrow("timeoutMs");
+
+    expect(addToxic).not.toHaveBeenCalled();
+  });
+
+  it("removes a reset_peer fault during cleanup", async () => {
+    const fault = await controller.injectResetPeer(
+      "ledgerlab-postgres",
+      "upstream",
+    );
+
+    await controller.cleanup();
+
+    expect(removeToxic).toHaveBeenCalledWith(
+      "ledgerlab-postgres",
+      fault.toxicName,
+    );
+
+    expect(controller.getActiveFaults()).toEqual([]);
+  });
 });

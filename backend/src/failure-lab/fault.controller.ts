@@ -16,10 +16,11 @@ export interface ActiveFault {
   id: string;
   proxyName: FailureLabProxy;
   toxicName: string;
-  type: "latency";
+  type: "latency" | "reset_peer";
   stream: ToxicStream;
   latencyMs: number;
   jitterMs: number;
+  timeoutMs?: number;
 }
 
 interface FaultControllerOptions {
@@ -91,6 +92,61 @@ export class FaultController {
       stream,
       latencyMs,
       jitterMs,
+    };
+
+    this.activeFaults.set(id, fault);
+
+    return fault;
+  }
+
+    async injectResetPeer(
+    proxyName: FailureLabProxy,
+    stream: ToxicStream,
+    timeoutMs = 0,
+  ): Promise<ActiveFault> {
+    this.assertEnabled();
+    this.assertAllowedProxy(proxyName);
+
+    if (stream !== "upstream" && stream !== "downstream") {
+      throw new Error("Invalid toxic stream");
+    }
+
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0) {
+      throw new Error(
+        "timeoutMs must be a non-negative safe integer",
+      );
+    }
+
+    const proxy = await this.client.getProxy(proxyName);
+
+    if (!proxy.enabled) {
+      throw new Error(
+        `Cannot inject a fault into disabled proxy: ${proxyName}`,
+      );
+    }
+
+    const id = randomUUID();
+    const toxicName = `ledgerlab-nemesis-${id}`;
+
+    await this.client.addToxic(proxyName, {
+      name: toxicName,
+      type: "reset_peer",
+      stream,
+      toxicity: 1,
+      attributes: {
+        timeout: timeoutMs,
+      },
+    });
+
+    const fault: ActiveFault = {
+      id,
+      proxyName,
+      toxicName,
+      type: "reset_peer",
+      stream,
+      latencyMs: 0,
+      jitterMs: 0,
+      timeoutMs,
     };
 
     this.activeFaults.set(id, fault);

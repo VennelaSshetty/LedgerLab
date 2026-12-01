@@ -5,7 +5,7 @@ dotenv.config({ path: "../infra/.env" });
 
 export const adminPool = new Pool({
   host: "127.0.0.1",
-  port: Number(process.env.POSTGRES_PORT ?? 5433),
+  port: Number(process.env.ADMIN_DB_PORT ?? process.env.POSTGRES_PORT ?? 5433),
   database: process.env.POSTGRES_DB,
   user: process.env.POSTGRES_USER,
   password: process.env.POSTGRES_PASSWORD,
