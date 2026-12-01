@@ -1,8 +1,14 @@
-﻿import {
+﻿import { performance } from "node:perf_hooks";
+
+import {
   FaultController,
   type ActiveFault,
   type FailureLabProxy,
 } from "./fault.controller";
+import {
+  LatencyHistogram,
+  type LatencyStatistics,
+} from "./latency-histogram";
 import type { ToxicStream } from "./toxiproxy.client";
 
 export interface LatencyFaultConfig {
@@ -22,6 +28,8 @@ export interface NemesisRunResult<T> {
 }
 
 export class Nemesis {
+  private readonly durationHistogram = new LatencyHistogram();
+
   constructor(
     private readonly controller: FaultController,
   ) {}
@@ -40,10 +48,13 @@ export class Nemesis {
     }
 
     const startedAt = new Date();
+    const startTime = performance.now();
+
     const activeFaults: ActiveFault[] = [];
 
     let result!: T;
     let experimentError: unknown;
+    let experimentFailed = false;
 
     try {
       for (const config of faults) {
@@ -59,35 +70,42 @@ export class Nemesis {
 
       result = await experiment();
     } catch (error) {
+      experimentFailed = true;
       experimentError = error;
     }
 
     let cleanupError: unknown;
+    let cleanupFailed = false;
 
     try {
-     await this.controller.cleanup(
-  activeFaults.map((fault) => fault.id),
-);
+      await this.controller.cleanup(
+        activeFaults.map((fault) => fault.id),
+      );
     } catch (error) {
+      cleanupFailed = true;
       cleanupError = error;
     }
 
-    if (experimentError && cleanupError) {
+    const completedAt = new Date();
+    const durationMs = performance.now() - startTime;
+
+    // Record every experiment attempt, including failed attempts.
+    this.durationHistogram.record(durationMs);
+
+    if (experimentFailed && cleanupFailed) {
       throw new AggregateError(
         [experimentError, cleanupError],
         `Experiment "${experimentName}" failed and cleanup also failed`,
       );
     }
 
-    if (experimentError) {
+    if (experimentFailed) {
       throw experimentError;
     }
 
-    if (cleanupError) {
+    if (cleanupFailed) {
       throw cleanupError;
     }
-
-    const completedAt = new Date();
 
     return {
       experimentName,
@@ -95,7 +113,21 @@ export class Nemesis {
       faults: activeFaults,
       startedAt: startedAt.toISOString(),
       completedAt: completedAt.toISOString(),
-      durationMs: completedAt.getTime() - startedAt.getTime(),
+      durationMs,
     };
+  }
+
+  /**
+   * Returns aggregate experiment-duration statistics.
+   */
+  getDurationStatistics(): LatencyStatistics {
+    return this.durationHistogram.getStatistics();
+  }
+
+  /**
+   * Clears all recorded experiment durations.
+   */
+  resetDurationStatistics(): void {
+    this.durationHistogram.reset();
   }
 }

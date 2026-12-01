@@ -279,4 +279,103 @@ describe("Nemesis", () => {
     expect(injectLatency).not.toHaveBeenCalled();
     expect(cleanup).not.toHaveBeenCalled();
   });
+
+    it("records successful experiment durations", async () => {
+    await nemesis.run(
+      "experiment-one",
+      [
+        {
+          proxyName: "ledgerlab-postgres",
+          stream: "downstream",
+          latencyMs: 100,
+        },
+      ],
+      async () => "completed",
+    );
+
+    await nemesis.run(
+      "experiment-two",
+      [
+        {
+          proxyName: "ledgerlab-kafka",
+          stream: "upstream",
+          latencyMs: 200,
+        },
+      ],
+      async () => "completed",
+    );
+
+    const stats = nemesis.getDurationStatistics();
+
+    expect(stats.count).toBe(2);
+    expect(stats.minMs).not.toBeNull();
+    expect(stats.maxMs).not.toBeNull();
+    expect(stats.meanMs).not.toBeNull();
+    expect(stats.p50Ms).not.toBeNull();
+    expect(stats.p95Ms).not.toBeNull();
+    expect(stats.p99Ms).not.toBeNull();
+  });
+
+  it("records duration even when the experiment fails", async () => {
+    await expect(
+      nemesis.run(
+        "failed-experiment",
+        [
+          {
+            proxyName: "ledgerlab-postgres",
+            stream: "downstream",
+            latencyMs: 100,
+          },
+        ],
+        async () => {
+          throw new Error("Workload failed");
+        },
+      ),
+    ).rejects.toThrow("Workload failed");
+
+    expect(nemesis.getDurationStatistics().count).toBe(1);
+  });
+
+  it("records duration even when cleanup fails", async () => {
+    cleanup.mockRejectedValueOnce(
+      new Error("Cleanup failed"),
+    );
+
+    await expect(
+      nemesis.run(
+        "cleanup-failure",
+        [
+          {
+            proxyName: "ledgerlab-postgres",
+            stream: "downstream",
+            latencyMs: 100,
+          },
+        ],
+        async () => "completed",
+      ),
+    ).rejects.toThrow("Cleanup failed");
+
+    expect(nemesis.getDurationStatistics().count).toBe(1);
+  });
+
+  it("resets experiment duration statistics", async () => {
+    await nemesis.run(
+      "experiment-one",
+      [
+        {
+          proxyName: "ledgerlab-postgres",
+          stream: "downstream",
+          latencyMs: 100,
+        },
+      ],
+      async () => "completed",
+    );
+
+    expect(nemesis.getDurationStatistics().count).toBe(1);
+
+    nemesis.resetDurationStatistics();
+
+    expect(nemesis.getDurationStatistics().count).toBe(0);
+    expect(nemesis.getDurationStatistics().p95Ms).toBeNull();
+  });
 });
