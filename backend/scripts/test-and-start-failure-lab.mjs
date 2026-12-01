@@ -44,12 +44,15 @@ console.log("\nAll tests passed. Starting Failure Lab...\n");
 const failureLabEnv = {
   ...process.env,
   POSTGRES_DB: "ledgerlab_test",
+  POSTGRES_PORT: "15433",
   PORT: "3001",
+  KAFKA_BROKERS: "127.0.0.1:19092",
   KAFKA_TOPIC: "ledger.transfer-events.failure-lab.v1",
   KAFKA_CONSUMER_GROUP_ID: "ledgerlab-failure-lab-v1",
   KAFKA_CONSUMER_NAME: "failure-lab-v1",
   KAFKA_CONSUMER_ENABLED: "true",
   OUTBOX_PUBLISHER_ENABLED: "true",
+  FAILURE_LAB_ENABLED: "true",
 };
 
 const server = spawn(
