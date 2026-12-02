@@ -18,14 +18,14 @@ small { color: #666; }
 </head>
 <body>
 <h1>LedgerLab — Failure Lab Report</h1>
-<small>Generated: 2026-12-02T08:07:25.302Z</small>
+<small>Generated: 2026-12-02T13:49:28.874Z</small>
 
 <section>
 <h2>API Crash</h2>
 <p><strong>Baseline:</strong> API processing transfer requests normally</p>
 <p><strong>Fault injected:</strong> API process terminated before database COMMIT</p>
 <p><strong>Recovery:</strong> API restarted and same idempotency-key retry committed successfully</p>
-<p><strong>Recovery duration:</strong> 280.72 ms</p>
+<p><strong>Recovery duration:</strong> 124.25 ms</p>
 <p><strong>Recovery confirmed by:</strong> Same idempotency-key retry successfully committed</p>
 <p><strong>Observed operation availability:</strong> 50.00% (1/2 successful operations; 1 failed)</p>
 </section>

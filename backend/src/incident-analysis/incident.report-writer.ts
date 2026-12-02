@@ -1,4 +1,4 @@
-﻿import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
   generateIncidentReport,
@@ -87,7 +87,7 @@ export async function writeIncidentReport(
   await mkdir(outputDirectory, { recursive: true });
 
   const runId = crypto.randomUUID();
-  const filePath = resolve(outputDirectory, `${input.scenario}-${runId}.json`);
+  const filePath = resolve(outputDirectory, `${input.scenario}.json`);
 
   await writeFile(
     filePath,

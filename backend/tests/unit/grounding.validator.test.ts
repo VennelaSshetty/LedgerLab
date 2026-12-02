@@ -53,12 +53,14 @@ function makeAnalysis(
 }
 
 describe("validateGrounding", () => {
-  it("accepts a claim supported by its cited evidence", () => {
-    const result = validateGrounding(makeAnalysis(), evidence);
+ it("accepts a claim supported by its cited evidence", () => {
+  const result = validateGrounding(makeAnalysis(), evidence);
 
-    expect(result.accepted).toBe(true);
-    expect(result.issues).toHaveLength(0);
-  });
+  console.log("GROUNDING ISSUES:", result.issues);
+
+  expect(result.accepted).toBe(true);
+  expect(result.issues).toHaveLength(0);
+});
 
   it("rejects an unknown evidence ID", () => {
     const result = validateGrounding(
@@ -137,6 +139,18 @@ describe("validateGrounding", () => {
     expect(result.accepted).toBe(false);
     expect(result.issues.some(
       (issue) => issue.code === "UNSUPPORTED_TIMESTAMP",
+    )).toBe(true);
+  });
+
+    it("rejects an analysis with no claims", () => {
+    const result = validateGrounding(
+      makeAnalysis({ claims: [] }),
+      evidence,
+    );
+
+    expect(result.accepted).toBe(false);
+    expect(result.issues.some(
+      (issue) => issue.code === "UNSUPPORTED_CLAIM",
     )).toBe(true);
   });
 });

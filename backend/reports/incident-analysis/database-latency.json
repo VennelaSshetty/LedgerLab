@@ -1,16 +1,16 @@
 {
-  "runId": "9bdf9bab-c92c-43f3-b4fc-02798efda501",
+  "runId": "4a979b6d-6186-47f6-a2c5-79d0039407ee",
   "report": {
-    "title": "Outbox Publisher Crash Incident",
-    "scenario": "publisher-crash",
-    "faultType": "PUBLISHER_CRASH",
-    "rootCause": "The publisher process was terminated after Kafka publication but before PostgreSQL acknowledgement.",
-    "baseline": "Outbox publisher processing pending events normally",
-    "observedFault": "Publisher terminated after Kafka publication but before PostgreSQL acknowledgement",
-    "impact": "Operation availability was not measured for this scenario.",
-    "recovery": "Publisher recovered and acknowledged the outbox event",
-    "recoveryTimeMs": 2109.394300000001,
-    "confirmedBy": "Outbox publication acknowledged in PostgreSQL",
+    "title": "Database Latency Incident",
+    "scenario": "database-latency",
+    "faultType": "DATABASE_LATENCY",
+    "rootCause": "Artificial latency was introduced in the PostgreSQL connection path through Toxiproxy.",
+    "baseline": "PostgreSQL operating with normal response latency",
+    "observedFault": "Artificial database latency injected through Toxiproxy",
+    "impact": "100.00% operation availability (1 successful, 0 failed out of 1 attempts).",
+    "recovery": "Database latency fault removed",
+    "recoveryTimeMs": 12.39050000000043,
+    "confirmedBy": "PostgreSQL latency fault removed",
     "invariantSummary": {
       "total": 6,
       "passed": 6,
@@ -24,8 +24,8 @@
         "name": "Total money conservation",
         "status": "PASS",
         "message": "Total current account balances match the original opening balances.",
-        "expectedTotalPaise": "10600000",
-        "actualTotalPaise": "10600000",
+        "expectedTotalPaise": "12040000",
+        "actualTotalPaise": "12040000",
         "missingOpeningBalanceAccounts": "0"
       },
       {
@@ -33,8 +33,8 @@
         "name": "Debit-credit equality",
         "status": "PASS",
         "message": "Total debits equal total credits, and every transfer is individually balanced.",
-        "totalDebitsPaise": "1705000",
-        "totalCreditsPaise": "1705000",
+        "totalDebitsPaise": "1930000",
+        "totalCreditsPaise": "1930000",
         "imbalancedTransfers": "0"
       },
       {
@@ -71,174 +71,169 @@
     ]
   },
   "evidence": {
-    "collected_at": "2026-12-02T08:03:18.194Z",
+    "collected_at": "2026-12-02T13:51:23.267Z",
     "items": [
       {
         "evidence_id": "EV-001",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
-          "description": "Consumer is ready. Starting first publisher process."
+          "description": "Injecting 200ms PostgreSQL upstream latency..."
         }
       },
       {
         "evidence_id": "EV-002",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
-          "description": "Kafka confirmed publication. PostgreSQL acknowledgement has not happened."
+          "description": "PostgreSQL latency fault removed."
         }
       },
       {
         "evidence_id": "EV-003",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
-          "description": "First publisher process terminated."
+          "description": "Recovery time: {\"recoveryTimeMs\":12.39050000000043,\"confirmedBy\":\"PostgreSQL latency fault removed\"}"
         }
       },
       {
         "evidence_id": "EV-004",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
-          "description": "Recovery: {\"recoveryTimeMs\":2109.394300000001,\"confirmedBy\":\"Outbox publication acknowledged in PostgreSQL\"}"
+          "description": "Availability: {\"attempted\":1,\"successful\":1,\"failed\":0,\"availabilityPercent\":100}"
         }
       },
       {
         "evidence_id": "EV-005",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
-        "data": {
-          "stage": "observed-log",
-          "description": "Kafka delivered both original records and both duplicate retry records."
-        }
-      },
-      {
-        "evidence_id": "EV-006",
-        "type": "timeline",
-        "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "\n===== POST-RECOVERY INVARIANT CHECK ====="
         }
       },
       {
-        "evidence_id": "EV-007",
+        "evidence_id": "EV-006",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
         }
       },
       {
-        "evidence_id": "EV-008",
+        "evidence_id": "EV-007",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
         }
       },
       {
-        "evidence_id": "EV-009",
+        "evidence_id": "EV-008",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I3 - No negative balances: No accounts have negative balances."
         }
       },
       {
-        "evidence_id": "EV-010",
+        "evidence_id": "EV-009",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
         }
       },
       {
-        "evidence_id": "EV-011",
+        "evidence_id": "EV-010",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
         }
       },
       {
-        "evidence_id": "EV-012",
+        "evidence_id": "EV-011",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
         }
       },
       {
-        "evidence_id": "EV-013",
+        "evidence_id": "EV-012",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "stage": "observed-log",
           "description": "All six invariants PASSED after recovery.\n"
         }
       },
       {
+        "evidence_id": "EV-013",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:51:23.266Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\database-latency.html"
+        }
+      },
+      {
         "evidence_id": "EV-014",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
-          "stage": "observed-log",
-          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\publisher-crash.html"
+          "stage": "report-generation",
+          "description": "Generating report for database-latency"
         }
       },
       {
         "evidence_id": "EV-015",
-        "type": "timeline",
-        "source": "failure-lab-test",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "type": "metrics",
+        "source": "RecoveryMetrics",
+        "timestamp": "2026-12-02T13:51:23.267Z",
         "data": {
-          "stage": "report-generation",
-          "description": "Generating report for publisher-crash"
+          "recoveryTimeMs": 12.39050000000043,
+          "recoveryMeasurement": "fault-removal time; not independently measured application recovery",
+          "availability": {
+            "attempted": 1,
+            "successful": 1,
+            "failed": 0,
+            "availabilityPercent": 100
+          }
         }
       },
       {
         "evidence_id": "EV-016",
         "type": "metrics",
-        "source": "RecoveryMetrics",
-        "timestamp": "2026-12-02T08:03:18.194Z",
-        "data": {
-          "recoveryTimeMs": 2109.394300000001,
-          "recoveryMeasurement": "recorded recovery duration",
-          "availability": null
-        }
-      },
-      {
-        "evidence_id": "EV-017",
-        "type": "metrics",
         "source": "FailureLabInvariantVerifier",
-        "timestamp": "2026-12-02T08:03:18.194Z",
+        "timestamp": "2026-12-02T13:51:23.267Z",
         "data": {
           "invariantResults": [
             {
@@ -246,8 +241,8 @@
               "name": "Total money conservation",
               "status": "PASS",
               "message": "Total current account balances match the original opening balances.",
-              "expectedTotalPaise": "10600000",
-              "actualTotalPaise": "10600000",
+              "expectedTotalPaise": "12040000",
+              "actualTotalPaise": "12040000",
               "missingOpeningBalanceAccounts": "0"
             },
             {
@@ -255,8 +250,8 @@
               "name": "Debit-credit equality",
               "status": "PASS",
               "message": "Total debits equal total credits, and every transfer is individually balanced.",
-              "totalDebitsPaise": "1705000",
-              "totalCreditsPaise": "1705000",
+              "totalDebitsPaise": "1930000",
+              "totalCreditsPaise": "1930000",
               "imbalancedTransfers": "0"
             },
             {
@@ -294,158 +289,148 @@
         }
       },
       {
-        "evidence_id": "EV-018",
+        "evidence_id": "EV-017",
         "type": "anomalies",
         "source": "AnomalyDetector",
-        "timestamp": "2026-12-02T08:03:13.870Z",
+        "timestamp": "2026-12-02T13:51:23.159Z",
         "data": {
           "metric": "latency",
-          "observedAt": "2026-12-02T08:03:13.870Z",
-          "value": 0.1674464,
-          "movingAverage": 0.1674464,
+          "observedAt": "2026-12-02T13:51:23.159Z",
+          "value": 3.7933944,
+          "movingAverage": 3.7933944,
           "zScore": null,
           "isAnomaly": false,
           "sampleCount": 1
         }
       },
       {
+        "evidence_id": "EV-018",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:51:23.266Z",
+        "data": {
+          "level": "info",
+          "message": "Injecting 200ms PostgreSQL upstream latency..."
+        }
+      },
+      {
         "evidence_id": "EV-019",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
-          "message": "Consumer is ready. Starting first publisher process."
+          "message": "PostgreSQL latency fault removed."
         }
       },
       {
         "evidence_id": "EV-020",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
-          "message": "Kafka confirmed publication. PostgreSQL acknowledgement has not happened."
+          "message": "Recovery time: {\"recoveryTimeMs\":12.39050000000043,\"confirmedBy\":\"PostgreSQL latency fault removed\"}"
         }
       },
       {
         "evidence_id": "EV-021",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
-          "message": "First publisher process terminated."
+          "message": "Availability: {\"attempted\":1,\"successful\":1,\"failed\":0,\"availabilityPercent\":100}"
         }
       },
       {
         "evidence_id": "EV-022",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
-        "data": {
-          "level": "info",
-          "message": "Recovery: {\"recoveryTimeMs\":2109.394300000001,\"confirmedBy\":\"Outbox publication acknowledged in PostgreSQL\"}"
-        }
-      },
-      {
-        "evidence_id": "EV-023",
-        "type": "logs",
-        "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
-        "data": {
-          "level": "info",
-          "message": "Kafka delivered both original records and both duplicate retry records."
-        }
-      },
-      {
-        "evidence_id": "EV-024",
-        "type": "logs",
-        "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "\n===== POST-RECOVERY INVARIANT CHECK ====="
         }
       },
       {
-        "evidence_id": "EV-025",
+        "evidence_id": "EV-023",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
         }
       },
       {
-        "evidence_id": "EV-026",
+        "evidence_id": "EV-024",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
         }
       },
       {
-        "evidence_id": "EV-027",
+        "evidence_id": "EV-025",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I3 - No negative balances: No accounts have negative balances."
         }
       },
       {
-        "evidence_id": "EV-028",
+        "evidence_id": "EV-026",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
         }
       },
       {
-        "evidence_id": "EV-029",
+        "evidence_id": "EV-027",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
         }
       },
       {
-        "evidence_id": "EV-030",
+        "evidence_id": "EV-028",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.191Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
         }
       },
       {
-        "evidence_id": "EV-031",
+        "evidence_id": "EV-029",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
           "message": "All six invariants PASSED after recovery.\n"
         }
       },
       {
-        "evidence_id": "EV-032",
+        "evidence_id": "EV-030",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-02T08:03:18.192Z",
+        "timestamp": "2026-12-02T13:51:23.266Z",
         "data": {
           "level": "info",
-          "message": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\publisher-crash.html"
+          "message": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\database-latency.html"
         }
       }
     ]

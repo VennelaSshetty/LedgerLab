@@ -41,10 +41,10 @@ const DEFAULT_OPTIONS: Required<OllamaClientOptions> = {
 const ANALYSIS_SCHEMA = {
   type: "object",
   properties: {
-  summary: { type: "string" },
-  likelyRootCause: { type: "string" },
-  impactAssessment: { type: "string" },
-  recoveryAssessment: { type: "string" },
+  summary: { type: "string", minLength: 1 },
+likelyRootCause: { type: "string", minLength: 1 },
+impactAssessment: { type: "string", minLength: 1 },
+recoveryAssessment: { type: "string", minLength: 1 },
   claims: {
     type: "array",
     maxItems: 1,
@@ -99,12 +99,39 @@ STRICT RULES:
 13. State limitations when evidence is insufficient.
 14. You are strictly read-only. Never attempt database,
     filesystem, Kafka, transfer, or Failure Lab operations.
+15. The "summary" field is mandatory and MUST be a non-empty string containing one short sentence.
+16. For every factual claim, select evidence IDs that directly support
+    the claim, not merely evidence from the same incident.
+17. Prefer fault-injection logs and timeline events for identifying
+    the root cause.
+18. Recovery metrics establish recovery measurements, not the original
+    fault or its cause.
+19. Invariant results establish invariant outcomes, not the incident's
+    initiating event.
+20. Multiple evidence records may jointly support one claim.
+    Evaluate the cited records together rather than requiring every
+    individual record to establish the entire claim.
+21. Never cite anomaly or recovery records as proof of a fault unless
+    their contents directly establish that fault.
+22. Do not return an empty claims array merely because the broader
+    root cause is uncertain.
+23. If at least one supplied evidence record directly establishes
+    an observable incident event, you MUST produce one factual claim
+    describing that event.
+24. Prefer directly observed fault events over speculative explanations.
+25. Cite up to TWO evidence IDs that jointly support the claim.
+26. Use an empty claims array ONLY when no supplied evidence supports
+    any factual incident event.
+27. ALL four narrative fields must contain one short, non-empty sentence.
+28. If the root cause is uncertain, write "Unknown - insufficient evidence".
+29. If impact or recovery information is unavailable, say
+    "Insufficient evidence to determine".
 
 Keep every string to ONE short sentence.
-Use an empty claims array if no claim is supported.
 Use an empty limitations array if there are no limitations.
 Return the complete JSON object. Never truncate it.
 `;
+
 
 function selectEvidence(items: EvidenceItem[]): EvidenceItem[] {
   const selected: EvidenceItem[] = [];
@@ -119,32 +146,46 @@ function selectEvidence(items: EvidenceItem[]): EvidenceItem[] {
     used.add(item.evidence_id);
   }
 
-  const anomalies = items.filter((item) => item.type === "anomalies");
-  const metrics = items.filter((item) => item.type === "metrics");
-  const importantLogs = items.filter(
-    (item) =>
-      item.type === "logs" &&
-      ["error", "warn"].includes(
-        String(item.data.level ?? "").toLowerCase(),
-      ),
-  );
+  // Prioritize the actual fault and recovery sequence.
   const timeline = items.filter((item) => item.type === "timeline");
-  const otherLogs = items.filter((item) => item.type === "logs");
+  const logs = items.filter((item) => item.type === "logs");
 
-  anomalies.forEach(add);
-  metrics.forEach(add);
-  importantLogs.forEach(add);
+  const faultKeywords =
+    /stop|stopped|terminat|crash|kill|inject|interrupt|reset|latency|outage|broker|publisher|consumer|api worker|connection|acknowledgement|acknowledgment|commit|offset|database|postgres|kafka/i;
 
-  // Keep both ends of the timeline to show fault and recovery context.
-  add(timeline[0]);
-  add(timeline[timeline.length - 1]);
+  const faultTimeline = timeline.filter((item) =>
+    faultKeywords.test(JSON.stringify(item.data)),
+  );
 
-  // Fill remaining places with the most recent available evidence.
+  const faultLogs = logs.filter((item) =>
+    faultKeywords.test(JSON.stringify(item.data)),
+  );
+
+  // Include incident-defining timeline events first.
+  faultTimeline.forEach(add);
+
+  // Include logs that directly describe the injected fault.
+  faultLogs.forEach(add);
+
+  // Then include invariant results and recovery measurements.
+  items.filter((item) =>
+    item.source === "FailureLabInvariantVerifier",
+  ).forEach(add);
+
+  items.filter((item) =>
+    item.source === "RecoveryMetrics",
+  ).forEach(add);
+
+  // Add anomaly records only if capacity remains.
+  items.filter((item) => item.type === "anomalies").forEach(add);
+
+  // Fill remaining capacity with other logs and timeline context.
+  [...logs].reverse().forEach(add);
   [...timeline].reverse().forEach(add);
-  [...otherLogs].reverse().forEach(add);
 
   return selected;
 }
+
 
 function buildCompactInput(
   report: IncidentReport,
@@ -295,7 +336,7 @@ export async function generateAiIncidentAnalysis(
         format: ANALYSIS_SCHEMA,
         options: {
           temperature: 0.1,
-          num_predict: 450,
+          num_predict: 600,
           num_ctx: 4096,
         },
         messages: [

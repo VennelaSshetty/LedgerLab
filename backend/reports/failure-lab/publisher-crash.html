@@ -18,14 +18,14 @@ small { color: #666; }
 </head>
 <body>
 <h1>LedgerLab — Failure Lab Report</h1>
-<small>Generated: 2026-12-02T08:08:01.145Z</small>
+<small>Generated: 2026-12-02T13:53:44.479Z</small>
 
 <section>
 <h2>Publisher Crash</h2>
 <p><strong>Baseline:</strong> Outbox publisher processing pending events normally</p>
 <p><strong>Fault injected:</strong> Publisher terminated after Kafka publication but before PostgreSQL acknowledgement</p>
 <p><strong>Recovery:</strong> Publisher recovered and acknowledged the outbox event</p>
-<p><strong>Recovery duration:</strong> 2196.94 ms</p>
+<p><strong>Recovery duration:</strong> 2275.59 ms</p>
 <p><strong>Recovery confirmed by:</strong> Outbox publication acknowledged in PostgreSQL</p>
 <p><strong>Observed operation availability:</strong> Not measured</p>
 </section>

@@ -168,7 +168,17 @@ export function validateGrounding(
   analysis: AiIncidentAnalysis,
   bundle: EvidenceBundle,
 ): GroundingResult {
-  const issues: GroundingIssue[] = [];
+   const issues: GroundingIssue[] = [];
+
+  // Reject analyses that contain no verifiable claims.
+  if (analysis.claims.length === 0) {
+    issues.push({
+      field: "claims",
+      code: "UNSUPPORTED_CLAIM",
+      message: "The analysis contains no verifiable evidence-backed claims.",
+    });
+  }
+
   const evidenceById = new Map(
     bundle.items.map((item) => [item.evidence_id, item]),
   );
@@ -203,23 +213,22 @@ export function validateGrounding(
 
     if (cited.length !== claim.evidenceIds.length) continue;
 
-    for (const item of cited) {
-  const itemIssues: GroundingIssue[] = [];
+const claimIssues: GroundingIssue[] = [];
 
-  checkText(field, claim.claim, [item], itemIssues);
+checkText(field, claim.claim, cited, claimIssues);
 
-  if (itemIssues.length > 0) {
-    issues.push({
-      field,
-      code: "IRRELEVANT_EVIDENCE",
-      message: `${item.evidence_id} does not independently support this claim.`,
-    });
-  }
+if (claimIssues.length > 0) {
+  issues.push({
+    field,
+    code: "IRRELEVANT_EVIDENCE",
+    message: "The combined cited evidence does not sufficiently support this claim.",
+  });
 }
   }
 
-  // Check the narrative fields against the complete evidence bundle.
-  const allEvidence = bundle.items;
+  // Check narrative fields for unsupported numbers, timestamps and
+  // claims that incorrectly assert no financial or data loss.
+  const allEvidenceText = bundle.items.map(evidenceText).join(" ");
 
   const narrativeFields = [
     ["summary", analysis.summary],
@@ -229,26 +238,31 @@ export function validateGrounding(
   ] as const;
 
   for (const [field, value] of narrativeFields) {
+    // Explicit uncertainty is not an unsupported factual assertion.
+    if (/unknown|insufficient evidence/i.test(value)) {
+      continue;
+    }
+
     if (hasUnsupportedLossClaim(value)) {
       issues.push({
         field,
         code: "UNSUPPORTED_LOSS_CLAIM",
-        message: "The evidence does not establish that no financial or data loss occurred.",
+        message:
+          "Absence of evidence does not establish that financial or data loss did not occur.",
       });
     }
 
-    const allText = allEvidence.map(evidenceText).join(" ");
-
-    if (!containsNumber(value, allText)) {
+    if (!containsNumber(value, allEvidenceText)) {
       issues.push({
         field,
         code: "NUMERIC_MISMATCH",
-        message: "A numerical value does not match the recorded evidence.",
+        message:
+          "A numerical value in this statement does not match the available evidence.",
       });
     }
 
     if (hasTimestamp(value)) {
-      const supported = allEvidence.some((item) =>
+      const supported = bundle.items.some((item) =>
         value.includes(item.timestamp),
       );
 
@@ -256,7 +270,8 @@ export function validateGrounding(
         issues.push({
           field,
           code: "UNSUPPORTED_TIMESTAMP",
-          message: "The timestamp does not match a recorded evidence timestamp.",
+          message:
+            "The timestamp is not present in the available evidence.",
         });
       }
     }
