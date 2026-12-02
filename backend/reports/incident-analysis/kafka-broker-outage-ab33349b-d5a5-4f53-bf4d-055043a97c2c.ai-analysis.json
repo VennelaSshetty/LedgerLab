@@ -19,5 +19,21 @@
     "limitations": [
       "No evidence of financial loss or data loss."
     ]
+  },
+  "accepted": false,
+  "grounding": {
+    "accepted": false,
+    "issues": [
+      {
+        "field": "claims[0]",
+        "code": "IRRELEVANT_EVIDENCE",
+        "message": "EV-019 does not independently support this claim."
+      },
+      {
+        "field": "summary",
+        "code": "UNSUPPORTED_LOSS_CLAIM",
+        "message": "The evidence does not establish that no financial or data loss occurred."
+      }
+    ]
   }
 }
