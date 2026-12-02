@@ -15,6 +15,7 @@ import {
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 const TOPIC = `ledger.failure-lab.consumer-crash-${suffix}`;
@@ -382,6 +383,17 @@ await writeFailureLabReport({
   recovery: "Replacement consumer processed the redelivered event and committed its offset",
   recoveryTimeMs: recovery.recoveryTimeMs,
   confirmedBy: recovery.confirmedBy,
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "consumer-crash",
+  baseline: "Kafka consumer processing events normally",
+  fault: "Consumer process terminated after database commit but before offset commit",
+  recovery: "Replacement consumer processed the redelivered event and committed its offset",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  
   invariants: invariantResults,
 });
 

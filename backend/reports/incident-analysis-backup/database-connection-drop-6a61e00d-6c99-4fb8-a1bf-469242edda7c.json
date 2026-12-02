@@ -1,0 +1,498 @@
+{
+  "runId": "6a61e00d-6c99-4fb8-a1bf-469242edda7c",
+  "report": {
+    "title": "Database Connection Drop Incident",
+    "scenario": "database-connection-drop",
+    "faultType": "DATABASE_CONNECTION_DROP",
+    "rootCause": "The PostgreSQL connection was interrupted by an injected connection-reset fault.",
+    "baseline": "Database connections available and transfers operational",
+    "observedFault": "Database connection interrupted during a transfer",
+    "impact": "50.00% operation availability (1 successful, 1 failed out of 2 attempts).",
+    "recovery": "Connection restored and same idempotency-key retry committed",
+    "recoveryTimeMs": 325.27760000000035,
+    "confirmedBy": "same idempotency-key retry succeeded",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "12040000",
+        "actualTotalPaise": "12040000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1930000",
+        "totalCreditsPaise": "1930000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  },
+  "evidence": {
+    "collected_at": "2026-12-02T08:07:18.292Z",
+    "items": [
+      {
+        "evidence_id": "EV-001",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Injecting PostgreSQL reset_peer fault..."
+        }
+      },
+      {
+        "evidence_id": "EV-002",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Unexpected transfer error: Error: Connection terminated unexpectedly"
+        }
+      },
+      {
+        "evidence_id": "EV-003",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Result while database connection was disrupted: {\"transfer\":{\"requestId\":\"failure-lab-db-reset-request\",\"correlationId\":\"failure-lab-db-reset-correlation\",\"fromAccountId\":\"120c4d50-c543-418c-9a31-90f917e288fa\",\"toAccountId\":\"855168c4-be74-4443-875e-90694a9576de\",\"amountPaise\":\"10000\",\"idempotencyKey\":\"failure-lab-db-reset-key\",\"expectedValidity\":\"VALID\"},\"requestStartedAt\":\"2026-12-02T08:07:17.861Z\",\"responseReceivedAt\":\"2026-12-02T08:07:17.980Z\",\"durationMs\":118.38590000000022,\"result\":{\"httpStatus\":500,\"responseBody\":{\"error\":{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"An unexpected error occurred.\"}},\"transferId\":null},\"historyError\":{\"type\":\"HTTP_ERROR\",\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"An unexpected error occurred.\"},\"outcome\":\"FAILURE\",\"transferOutcome\":\"UNKNOWN\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-004",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "PostgreSQL connection-reset fault removed."
+        }
+      },
+      {
+        "evidence_id": "EV-005",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Retrying the same logical transfer with the same idempotency key..."
+        }
+      },
+      {
+        "evidence_id": "EV-006",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Recovery: {\"recoveryTimeMs\":325.27760000000035,\"confirmedBy\":\"same idempotency-key retry succeeded\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-007",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Availability: {\"attempted\":2,\"successful\":1,\"failed\":1,\"availabilityPercent\":50}"
+        }
+      },
+      {
+        "evidence_id": "EV-008",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+        }
+      },
+      {
+        "evidence_id": "EV-009",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+        }
+      },
+      {
+        "evidence_id": "EV-010",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+        }
+      },
+      {
+        "evidence_id": "EV-011",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I3 - No negative balances: No accounts have negative balances."
+        }
+      },
+      {
+        "evidence_id": "EV-012",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+        }
+      },
+      {
+        "evidence_id": "EV-013",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+        }
+      },
+      {
+        "evidence_id": "EV-014",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+        }
+      },
+      {
+        "evidence_id": "EV-015",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "All six invariants PASSED after recovery.\n"
+        }
+      },
+      {
+        "evidence_id": "EV-016",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\database-connection-drop.html"
+        }
+      },
+      {
+        "evidence_id": "EV-017",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "stage": "report-generation",
+          "description": "Generating report for database-connection-drop"
+        }
+      },
+      {
+        "evidence_id": "EV-018",
+        "type": "metrics",
+        "source": "RecoveryMetrics",
+        "timestamp": "2026-12-02T08:07:18.291Z",
+        "data": {
+          "recoveryTimeMs": 325.27760000000035,
+          "recoveryMeasurement": "recorded recovery duration",
+          "availability": {
+            "attempted": 2,
+            "successful": 1,
+            "failed": 1,
+            "availabilityPercent": 50
+          }
+        }
+      },
+      {
+        "evidence_id": "EV-019",
+        "type": "metrics",
+        "source": "FailureLabInvariantVerifier",
+        "timestamp": "2026-12-02T08:07:18.291Z",
+        "data": {
+          "invariantResults": [
+            {
+              "invariant": "I1",
+              "name": "Total money conservation",
+              "status": "PASS",
+              "message": "Total current account balances match the original opening balances.",
+              "expectedTotalPaise": "12040000",
+              "actualTotalPaise": "12040000",
+              "missingOpeningBalanceAccounts": "0"
+            },
+            {
+              "invariant": "I2",
+              "name": "Debit-credit equality",
+              "status": "PASS",
+              "message": "Total debits equal total credits, and every transfer is individually balanced.",
+              "totalDebitsPaise": "1930000",
+              "totalCreditsPaise": "1930000",
+              "imbalancedTransfers": "0"
+            },
+            {
+              "invariant": "I3",
+              "name": "No negative balances",
+              "status": "PASS",
+              "message": "No accounts have negative balances.",
+              "negativeAccountCount": "0",
+              "negativeAccounts": []
+            },
+            {
+              "invariant": "I4",
+              "name": "Exactly-once financial effect",
+              "status": "PASS",
+              "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+              "invalidRecordCount": "0"
+            },
+            {
+              "invariant": "I5",
+              "name": "No partial transfers",
+              "status": "PASS",
+              "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+              "invalidTransferCount": "0",
+              "invalidTransfers": []
+            },
+            {
+              "invariant": "I6",
+              "name": "Projection-versus-ledger consistency",
+              "status": "PASS",
+              "message": "Every account balance matches its opening balance and ledger entries.",
+              "inconsistentAccountCount": "0",
+              "inconsistentAccounts": []
+            }
+          ]
+        }
+      },
+      {
+        "evidence_id": "EV-020",
+        "type": "anomalies",
+        "source": "AnomalyDetector",
+        "timestamp": "2026-12-02T08:07:18.177Z",
+        "data": {
+          "metric": "latency",
+          "observedAt": "2026-12-02T08:07:18.177Z",
+          "value": 0.156202,
+          "movingAverage": 0.10785480000000001,
+          "zScore": null,
+          "isAnomaly": false,
+          "sampleCount": 2
+        }
+      },
+      {
+        "evidence_id": "EV-021",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.281Z",
+        "data": {
+          "level": "info",
+          "message": "Injecting PostgreSQL reset_peer fault..."
+        }
+      },
+      {
+        "evidence_id": "EV-022",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "level": "error",
+          "message": "Unexpected transfer error: Error: Connection terminated unexpectedly"
+        }
+      },
+      {
+        "evidence_id": "EV-023",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "level": "info",
+          "message": "Result while database connection was disrupted: {\"transfer\":{\"requestId\":\"failure-lab-db-reset-request\",\"correlationId\":\"failure-lab-db-reset-correlation\",\"fromAccountId\":\"120c4d50-c543-418c-9a31-90f917e288fa\",\"toAccountId\":\"855168c4-be74-4443-875e-90694a9576de\",\"amountPaise\":\"10000\",\"idempotencyKey\":\"failure-lab-db-reset-key\",\"expectedValidity\":\"VALID\"},\"requestStartedAt\":\"2026-12-02T08:07:17.861Z\",\"responseReceivedAt\":\"2026-12-02T08:07:17.980Z\",\"durationMs\":118.38590000000022,\"result\":{\"httpStatus\":500,\"responseBody\":{\"error\":{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"An unexpected error occurred.\"}},\"transferId\":null},\"historyError\":{\"type\":\"HTTP_ERROR\",\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"An unexpected error occurred.\"},\"outcome\":\"FAILURE\",\"transferOutcome\":\"UNKNOWN\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-024",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "level": "info",
+          "message": "PostgreSQL connection-reset fault removed."
+        }
+      },
+      {
+        "evidence_id": "EV-025",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.286Z",
+        "data": {
+          "level": "info",
+          "message": "Retrying the same logical transfer with the same idempotency key..."
+        }
+      },
+      {
+        "evidence_id": "EV-026",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "Recovery: {\"recoveryTimeMs\":325.27760000000035,\"confirmedBy\":\"same idempotency-key retry succeeded\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-027",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "Availability: {\"attempted\":2,\"successful\":1,\"failed\":1,\"availabilityPercent\":50}"
+        }
+      },
+      {
+        "evidence_id": "EV-028",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+        }
+      },
+      {
+        "evidence_id": "EV-029",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+        }
+      },
+      {
+        "evidence_id": "EV-030",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+        }
+      },
+      {
+        "evidence_id": "EV-031",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I3 - No negative balances: No accounts have negative balances."
+        }
+      },
+      {
+        "evidence_id": "EV-032",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+        }
+      },
+      {
+        "evidence_id": "EV-033",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+        }
+      },
+      {
+        "evidence_id": "EV-034",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+        }
+      },
+      {
+        "evidence_id": "EV-035",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "All six invariants PASSED after recovery.\n"
+        }
+      },
+      {
+        "evidence_id": "EV-036",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T08:07:18.287Z",
+        "data": {
+          "level": "info",
+          "message": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\database-connection-drop.html"
+        }
+      }
+    ]
+  }
+}

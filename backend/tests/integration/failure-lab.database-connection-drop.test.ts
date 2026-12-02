@@ -12,6 +12,7 @@ import type { WorkloadTransfer } from "../../src/workload/types";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 describe("Failure Lab: database connection drops", () => {
   it("recovers after a PostgreSQL connection reset without duplicating a transfer", async () => {
@@ -129,6 +130,17 @@ console.log("Availability:", metrics.getAvailabilityStatistics());
 
 await writeFailureLabReport({
   scenario: "Database Connection Drop",
+  baseline: "Database connections available and transfers operational",
+  fault: "Database connection interrupted during a transfer",
+  recovery: "Connection restored and same idempotency-key retry committed",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "database-connection-drop",
   baseline: "Database connections available and transfers operational",
   fault: "Database connection interrupted during a transfer",
   recovery: "Connection restored and same idempotency-key retry committed",

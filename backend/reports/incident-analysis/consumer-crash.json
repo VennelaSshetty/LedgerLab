@@ -1,0 +1,493 @@
+{
+  "runId": "44ccffc3-08d9-4ac3-96ee-7b7366e38571",
+  "report": {
+    "title": "Kafka Consumer Crash Incident",
+    "scenario": "consumer-crash",
+    "faultType": "CONSUMER_CRASH",
+    "rootCause": "The consumer process was terminated after database processing but before Kafka offset acknowledgement.",
+    "baseline": "Kafka consumer processing events normally",
+    "observedFault": "Consumer process terminated after database commit but before offset commit",
+    "impact": "Operation availability was not measured for this scenario.",
+    "recovery": "Replacement consumer processed the redelivered event and committed its offset",
+    "recoveryTimeMs": 6262.253000000001,
+    "confirmedBy": "Redelivered event acknowledged and Kafka offset committed",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "12040000",
+        "actualTotalPaise": "12040000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1930000",
+        "totalCreditsPaise": "1930000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  },
+  "evidence": {
+    "collected_at": "2026-12-02T13:50:31.298Z",
+    "items": [
+      {
+        "evidence_id": "EV-001",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Published test event to dedicated Kafka topic."
+        }
+      },
+      {
+        "evidence_id": "EV-002",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Consumer process started."
+        }
+      },
+      {
+        "evidence_id": "EV-003",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "PostgreSQL committed. Kafka offset has NOT been committed."
+        }
+      },
+      {
+        "evidence_id": "EV-004",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Killing consumer process before offset commit..."
+        }
+      },
+      {
+        "evidence_id": "EV-005",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "First consumer process terminated."
+        }
+      },
+      {
+        "evidence_id": "EV-006",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Redelivered event safely acknowledged."
+        }
+      },
+      {
+        "evidence_id": "EV-007",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "Recovery: {\"recoveryTimeMs\":6262.253000000001,\"confirmedBy\":\"Redelivered event acknowledged and Kafka offset committed\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-008",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+        }
+      },
+      {
+        "evidence_id": "EV-009",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+        }
+      },
+      {
+        "evidence_id": "EV-010",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+        }
+      },
+      {
+        "evidence_id": "EV-011",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I3 - No negative balances: No accounts have negative balances."
+        }
+      },
+      {
+        "evidence_id": "EV-012",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+        }
+      },
+      {
+        "evidence_id": "EV-013",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+        }
+      },
+      {
+        "evidence_id": "EV-014",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+        }
+      },
+      {
+        "evidence_id": "EV-015",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "All six invariants PASSED after recovery.\n"
+        }
+      },
+      {
+        "evidence_id": "EV-016",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\consumer-crash.html"
+        }
+      },
+      {
+        "evidence_id": "EV-017",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "stage": "report-generation",
+          "description": "Generating report for consumer-crash"
+        }
+      },
+      {
+        "evidence_id": "EV-018",
+        "type": "metrics",
+        "source": "RecoveryMetrics",
+        "timestamp": "2026-12-02T13:50:31.298Z",
+        "data": {
+          "recoveryTimeMs": 6262.253000000001,
+          "recoveryMeasurement": "recorded recovery duration",
+          "availability": null
+        }
+      },
+      {
+        "evidence_id": "EV-019",
+        "type": "metrics",
+        "source": "FailureLabInvariantVerifier",
+        "timestamp": "2026-12-02T13:50:31.298Z",
+        "data": {
+          "invariantResults": [
+            {
+              "invariant": "I1",
+              "name": "Total money conservation",
+              "status": "PASS",
+              "message": "Total current account balances match the original opening balances.",
+              "expectedTotalPaise": "12040000",
+              "actualTotalPaise": "12040000",
+              "missingOpeningBalanceAccounts": "0"
+            },
+            {
+              "invariant": "I2",
+              "name": "Debit-credit equality",
+              "status": "PASS",
+              "message": "Total debits equal total credits, and every transfer is individually balanced.",
+              "totalDebitsPaise": "1930000",
+              "totalCreditsPaise": "1930000",
+              "imbalancedTransfers": "0"
+            },
+            {
+              "invariant": "I3",
+              "name": "No negative balances",
+              "status": "PASS",
+              "message": "No accounts have negative balances.",
+              "negativeAccountCount": "0",
+              "negativeAccounts": []
+            },
+            {
+              "invariant": "I4",
+              "name": "Exactly-once financial effect",
+              "status": "PASS",
+              "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+              "invalidRecordCount": "0"
+            },
+            {
+              "invariant": "I5",
+              "name": "No partial transfers",
+              "status": "PASS",
+              "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+              "invalidTransferCount": "0",
+              "invalidTransfers": []
+            },
+            {
+              "invariant": "I6",
+              "name": "Projection-versus-ledger consistency",
+              "status": "PASS",
+              "message": "Every account balance matches its opening balance and ledger entries.",
+              "inconsistentAccountCount": "0",
+              "inconsistentAccounts": []
+            }
+          ]
+        }
+      },
+      {
+        "evidence_id": "EV-020",
+        "type": "anomalies",
+        "source": "AnomalyDetector",
+        "timestamp": "2026-12-02T13:50:20.503Z",
+        "data": {
+          "metric": "latency",
+          "observedAt": "2026-12-02T13:50:20.503Z",
+          "value": 0.1904506,
+          "movingAverage": 0.1904506,
+          "zScore": null,
+          "isAnomaly": false,
+          "sampleCount": 1
+        }
+      },
+      {
+        "evidence_id": "EV-021",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "Published test event to dedicated Kafka topic."
+        }
+      },
+      {
+        "evidence_id": "EV-022",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "Consumer process started."
+        }
+      },
+      {
+        "evidence_id": "EV-023",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "PostgreSQL committed. Kafka offset has NOT been committed."
+        }
+      },
+      {
+        "evidence_id": "EV-024",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "Killing consumer process before offset commit..."
+        }
+      },
+      {
+        "evidence_id": "EV-025",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "First consumer process terminated."
+        }
+      },
+      {
+        "evidence_id": "EV-026",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "Redelivered event safely acknowledged."
+        }
+      },
+      {
+        "evidence_id": "EV-027",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "Recovery: {\"recoveryTimeMs\":6262.253000000001,\"confirmedBy\":\"Redelivered event acknowledged and Kafka offset committed\"}"
+        }
+      },
+      {
+        "evidence_id": "EV-028",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+        }
+      },
+      {
+        "evidence_id": "EV-029",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.296Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+        }
+      },
+      {
+        "evidence_id": "EV-030",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+        }
+      },
+      {
+        "evidence_id": "EV-031",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I3 - No negative balances: No accounts have negative balances."
+        }
+      },
+      {
+        "evidence_id": "EV-032",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+        }
+      },
+      {
+        "evidence_id": "EV-033",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+        }
+      },
+      {
+        "evidence_id": "EV-034",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+        }
+      },
+      {
+        "evidence_id": "EV-035",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "All six invariants PASSED after recovery.\n"
+        }
+      },
+      {
+        "evidence_id": "EV-036",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-02T13:50:31.297Z",
+        "data": {
+          "level": "info",
+          "message": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\consumer-crash.html"
+        }
+      }
+    ]
+  }
+}

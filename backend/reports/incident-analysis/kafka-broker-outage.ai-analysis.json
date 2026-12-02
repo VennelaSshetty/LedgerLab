@@ -1,0 +1,28 @@
+{
+  "runId": "57276e5f-c421-4714-aad6-5892e485a995",
+  "generatedAt": "2026-12-02T15:59:53.252Z",
+  "model": "qwen2.5:3b",
+  "accepted": true,
+  "grounding": {
+    "accepted": true,
+    "issues": []
+  },
+  "analysis": {
+    "summary": "Kafka broker stopped during transfer processing",
+    "likelyRootCause": "The Kafka broker was stopped while transfer events were being published",
+    "impactAssessment": "100.00% operation availability (1 successful, 0 failed out of 1 attempts)",
+    "recoveryAssessment": "Kafka restarted and pending outbox event successfully published",
+    "claims": [
+      {
+        "claim": "The Kafka broker was stopped during transfer processing",
+        "evidenceIds": [
+          "EV-001",
+          "EV-002"
+        ]
+      }
+    ],
+    "limitations": [
+      "Insufficient evidence to determine the exact cause of the Kafka broker stoppage"
+    ]
+  }
+}

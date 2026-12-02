@@ -1,0 +1,199 @@
+{
+  "runId": "9f598be7-3fab-4862-b19b-b134fd3dfc99",
+  "report": {
+    "title": "Kafka Broker Outage Incident",
+    "scenario": "kafka-broker-outage",
+    "faultType": "KAFKA_BROKER_OUTAGE",
+    "rootCause": "The Kafka broker was stopped while transfer events were being published.",
+    "baseline": "Kafka broker available and outbox publishing operational",
+    "observedFault": "Kafka broker stopped during transfer processing",
+    "impact": "100.00% operation availability (1 successful, 0 failed out of 1 attempts).",
+    "recovery": "Kafka restarted and pending outbox event successfully published",
+    "recoveryTimeMs": 13187.986799999999,
+    "confirmedBy": "successful outbox publication",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "10600000",
+        "actualTotalPaise": "10600000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1705000",
+        "totalCreditsPaise": "1705000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  },
+  "evidence": {
+    "collected_at": "2026-12-02T07:46:01.181Z",
+    "items": [
+      {
+        "evidence_id": "EV-001",
+        "type": "timeline",
+        "source": "failure-lab-test-input",
+        "data": {
+          "stage": "baseline",
+          "description": "Kafka broker available and outbox publishing operational",
+          "ordering": 1
+        }
+      },
+      {
+        "evidence_id": "EV-002",
+        "type": "timeline",
+        "source": "failure-lab-test-input",
+        "data": {
+          "stage": "fault",
+          "description": "Kafka broker stopped during transfer processing",
+          "ordering": 2
+        }
+      },
+      {
+        "evidence_id": "EV-003",
+        "type": "timeline",
+        "source": "failure-lab-test-input",
+        "data": {
+          "stage": "recovery",
+          "description": "Kafka restarted and pending outbox event successfully published",
+          "confirmation": "successful outbox publication",
+          "ordering": 3
+        }
+      },
+      {
+        "evidence_id": "EV-004",
+        "type": "metrics",
+        "source": "RecoveryMetrics",
+        "data": {
+          "recoveryTimeMs": 13187.986799999999,
+          "availability": {
+            "attempted": 1,
+            "successful": 1,
+            "failed": 0,
+            "availabilityPercent": 100
+          }
+        }
+      },
+      {
+        "evidence_id": "EV-005",
+        "type": "metrics",
+        "source": "FailureLabInvariantVerifier",
+        "data": {
+          "invariantResults": [
+            {
+              "invariant": "I1",
+              "name": "Total money conservation",
+              "status": "PASS",
+              "message": "Total current account balances match the original opening balances.",
+              "expectedTotalPaise": "10600000",
+              "actualTotalPaise": "10600000",
+              "missingOpeningBalanceAccounts": "0"
+            },
+            {
+              "invariant": "I2",
+              "name": "Debit-credit equality",
+              "status": "PASS",
+              "message": "Total debits equal total credits, and every transfer is individually balanced.",
+              "totalDebitsPaise": "1705000",
+              "totalCreditsPaise": "1705000",
+              "imbalancedTransfers": "0"
+            },
+            {
+              "invariant": "I3",
+              "name": "No negative balances",
+              "status": "PASS",
+              "message": "No accounts have negative balances.",
+              "negativeAccountCount": "0",
+              "negativeAccounts": []
+            },
+            {
+              "invariant": "I4",
+              "name": "Exactly-once financial effect",
+              "status": "PASS",
+              "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+              "invalidRecordCount": "0"
+            },
+            {
+              "invariant": "I5",
+              "name": "No partial transfers",
+              "status": "PASS",
+              "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+              "invalidTransferCount": "0",
+              "invalidTransfers": []
+            },
+            {
+              "invariant": "I6",
+              "name": "Projection-versus-ledger consistency",
+              "status": "PASS",
+              "message": "Every account balance matches its opening balance and ledger entries.",
+              "inconsistentAccountCount": "0",
+              "inconsistentAccounts": []
+            }
+          ]
+        }
+      },
+      {
+        "evidence_id": "EV-006",
+        "type": "anomalies",
+        "source": "observability/metrics.ts",
+        "data": {
+          "captureStatus": "unavailable",
+          "reason": "Scenario-level anomaly results are not currently exposed to the incident report writer."
+        }
+      },
+      {
+        "evidence_id": "EV-007",
+        "type": "logs",
+        "source": "failure-lab-test",
+        "data": {
+          "captureStatus": "unavailable",
+          "reason": "Structured test log excerpts have not yet been passed to the incident report writer."
+        }
+      }
+    ]
+  }
+}

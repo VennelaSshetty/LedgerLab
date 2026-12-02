@@ -1,0 +1,28 @@
+{
+  "runId": "bae24a32-32cf-4e1d-903f-7f23a0c463cf",
+  "generatedAt": "2026-12-02T15:49:05.376Z",
+  "model": "qwen2.5:3b",
+  "accepted": true,
+  "grounding": {
+    "accepted": true,
+    "issues": []
+  },
+  "analysis": {
+    "summary": "Database connection interrupted during a transfer",
+    "likelyRootCause": "The PostgreSQL connection was interrupted by an injected connection-reset fault",
+    "impactAssessment": "50.00% operation availability (1 successful, 1 failed out of 2 attempts)",
+    "recoveryAssessment": "Connection restored and same idempotency-key retry committed",
+    "claims": [
+      {
+        "claim": "The PostgreSQL connection was interrupted by an injected connection-reset fault",
+        "evidenceIds": [
+          "EV-001",
+          "EV-021"
+        ]
+      }
+    ],
+    "limitations": [
+      "Insufficient evidence to determine financial loss or data loss"
+    ]
+  }
+}

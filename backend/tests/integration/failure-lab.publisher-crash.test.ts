@@ -13,6 +13,7 @@ import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -511,6 +512,17 @@ await writeFailureLabReport({
   recovery: "Publisher recovered and acknowledged the outbox event",
   recoveryTimeMs: recovery.recoveryTimeMs,
   confirmedBy: recovery.confirmedBy,
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "publisher-crash",
+  baseline: "Outbox publisher processing pending events normally",
+  fault: "Publisher terminated after Kafka publication but before PostgreSQL acknowledgement",
+  recovery: "Publisher recovered and acknowledged the outbox event",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  
   invariants: invariantResults,
 });
       console.log(

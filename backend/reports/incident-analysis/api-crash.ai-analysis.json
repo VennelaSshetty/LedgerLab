@@ -1,0 +1,28 @@
+{
+  "runId": "acdb4420-5ab4-4a73-a4fe-7fa17d2c04ac",
+  "generatedAt": "2026-12-02T15:33:35.197Z",
+  "model": "qwen2.5:3b",
+  "accepted": true,
+  "grounding": {
+    "accepted": true,
+    "issues": []
+  },
+  "analysis": {
+    "summary": "API process terminated before database COMMIT, resulting in 50.00% operation availability.",
+    "likelyRootCause": "The API worker process was terminated before the database transaction committed.",
+    "impactAssessment": "50.00% operation availability (1 successful, 1 failed out of 2 attempts).",
+    "recoveryAssessment": "API restarted and same idempotency-key retry committed successfully.",
+    "claims": [
+      {
+        "claim": "The API worker process was terminated before the database transaction committed.",
+        "evidenceIds": [
+          "EV-003",
+          "EV-022"
+        ]
+      }
+    ],
+    "limitations": [
+      "Insufficient evidence to determine the exact cause of the API termination."
+    ]
+  }
+}

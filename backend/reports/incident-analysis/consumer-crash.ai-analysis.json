@@ -1,0 +1,28 @@
+{
+  "runId": "44ccffc3-08d9-4ac3-96ee-7b7366e38571",
+  "generatedAt": "2026-12-02T15:45:37.375Z",
+  "model": "qwen2.5:3b",
+  "accepted": true,
+  "grounding": {
+    "accepted": true,
+    "issues": []
+  },
+  "analysis": {
+    "summary": "Consumer process terminated after database commit but before offset commit",
+    "likelyRootCause": "The consumer process was terminated after database processing but before Kafka offset acknowledgement.",
+    "impactAssessment": "Operation availability was not measured for this scenario.",
+    "recoveryAssessment": "Replacement consumer processed the redelivered event and committed its offset.",
+    "claims": [
+      {
+        "claim": "The consumer process was terminated after database commit but before Kafka offset commit",
+        "evidenceIds": [
+          "EV-003",
+          "EV-004"
+        ]
+      }
+    ],
+    "limitations": [
+      "Insufficient evidence to determine financial loss or data loss."
+    ]
+  }
+}

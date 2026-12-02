@@ -1,0 +1,73 @@
+{
+  "runId": "ad432e16-acd1-4e34-b903-26f22aa3d4a2",
+  "report": {
+    "title": "Outbox Publisher Crash Incident",
+    "scenario": "publisher-crash",
+    "faultType": "PUBLISHER_CRASH",
+    "rootCause": "The publisher process was terminated after Kafka publication but before PostgreSQL acknowledgement.",
+    "baseline": "Outbox publisher processing pending events normally",
+    "observedFault": "Publisher terminated after Kafka publication but before PostgreSQL acknowledgement",
+    "impact": "Operation availability was not measured for this scenario.",
+    "recovery": "Publisher recovered and acknowledged the outbox event",
+    "recoveryTimeMs": 2261.7081,
+    "confirmedBy": "Outbox publication acknowledged in PostgreSQL",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "9160000",
+        "actualTotalPaise": "9160000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1480000",
+        "totalCreditsPaise": "1480000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  }
+}

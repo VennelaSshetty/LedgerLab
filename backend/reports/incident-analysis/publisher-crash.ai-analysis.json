@@ -1,0 +1,28 @@
+{
+  "runId": "e96aeeb3-2a71-4023-b242-081c6492a835",
+  "generatedAt": "2026-12-02T16:03:34.708Z",
+  "model": "qwen2.5:3b",
+  "accepted": true,
+  "grounding": {
+    "accepted": true,
+    "issues": []
+  },
+  "analysis": {
+    "summary": "Publisher process terminated after Kafka publication but before PostgreSQL acknowledgement.",
+    "likelyRootCause": "The publisher process was terminated after Kafka publication but before PostgreSQL acknowledgement.",
+    "impactAssessment": "Operation availability was not measured for this scenario.",
+    "recoveryAssessment": "Publisher recovered and acknowledged the outbox event.",
+    "claims": [
+      {
+        "claim": "The publisher process was terminated after Kafka publication but before PostgreSQL acknowledgement.",
+        "evidenceIds": [
+          "EV-002",
+          "EV-003"
+        ]
+      }
+    ],
+    "limitations": [
+      "Insufficient evidence to determine financial loss or data loss."
+    ]
+  }
+}

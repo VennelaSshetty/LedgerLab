@@ -1,0 +1,73 @@
+{
+  "runId": "87284bc8-71f6-4722-a3df-f983c4382473",
+  "report": {
+    "title": "Kafka Broker Outage Incident",
+    "scenario": "kafka-broker-outage",
+    "faultType": "KAFKA_BROKER_OUTAGE",
+    "rootCause": "The Kafka broker was stopped while transfer events were being published.",
+    "baseline": "Kafka broker available and outbox publishing operational",
+    "observedFault": "Kafka broker stopped during transfer processing",
+    "impact": "100.00% operation availability (1 successful, 0 failed out of 1 attempts).",
+    "recovery": "Kafka restarted and pending outbox event successfully published",
+    "recoveryTimeMs": 10905.453100000002,
+    "confirmedBy": "successful outbox publication",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "10600000",
+        "actualTotalPaise": "10600000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1705000",
+        "totalCreditsPaise": "1705000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  }
+}
