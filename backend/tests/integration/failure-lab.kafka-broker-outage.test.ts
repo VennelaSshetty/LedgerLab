@@ -16,6 +16,7 @@ import { publishOutboxBatch } from "../../src/services/outbox-publisher.service"
 import { KafkaOutboxTransport } from "../../src/services/kafka-outbox.transport";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 const CONTAINER = "ledgerlab-kafka";
 
@@ -289,6 +290,17 @@ console.log(
 
 await writeFailureLabReport({
   scenario: "Kafka Broker Outage",
+  baseline: "Kafka broker available and outbox publishing operational",
+  fault: "Kafka broker stopped during transfer processing",
+  recovery: "Kafka restarted and pending outbox event successfully published",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "kafka-broker-outage",
   baseline: "Kafka broker available and outbox publishing operational",
   fault: "Kafka broker stopped during transfer processing",
   recovery: "Kafka restarted and pending outbox event successfully published",

@@ -13,6 +13,7 @@ import type { WorkloadTransfer } from "../../src/workload/types";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 describe("Failure Lab: database latency", () => {
   it("completes a transfer under injected PostgreSQL latency and cleans up the fault", async () => {
@@ -109,6 +110,17 @@ console.log("Availability:", metrics.getAvailabilityStatistics());
 
 await writeFailureLabReport({
   scenario: "Database Latency",
+  baseline: "PostgreSQL operating with normal response latency",
+  fault: "Artificial database latency injected through Toxiproxy",
+  recovery: "Database latency fault removed",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "database-latency",
   baseline: "PostgreSQL operating with normal response latency",
   fault: "Artificial database latency injected through Toxiproxy",
   recovery: "Database latency fault removed",

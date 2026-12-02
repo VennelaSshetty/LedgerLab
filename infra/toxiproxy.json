@@ -1,0 +1,14 @@
+[
+  {
+    "name": "ledgerlab-postgres",
+    "listen": "0.0.0.0:15433",
+    "upstream": "postgres:5432",
+    "enabled": true
+  },
+  {
+    "name": "ledgerlab-kafka",
+    "listen": "0.0.0.0:19092",
+    "upstream": "kafka:39092",
+    "enabled": true
+  }
+]

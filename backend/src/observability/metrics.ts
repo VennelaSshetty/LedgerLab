@@ -1,4 +1,4 @@
-import {
+﻿import {
   Counter,
   Gauge,
   Histogram,
@@ -13,13 +13,34 @@ import { KafkaJS } from "@confluentinc/kafka-javascript";
 
 import { getReconciliationSnapshot } from "../services/reconciliation-data.service";
 import { reconcileBalances } from "../services/reconciliation.service";
-import { AnomalyDetector } from "./anomaly-detector";
+import { AnomalyDetector, type AnomalyResult } from "./anomaly-detector";
 
 export const registry = new Registry();
 
 const latencyDetector = new AnomalyDetector();
 const errorRateDetector = new AnomalyDetector();
 const outboxDetector = new AnomalyDetector();
+
+export interface AnomalyEvidenceSnapshot {
+  metric: "latency" | "error_rate" | "outbox_backlog";
+  value: number;
+  movingAverage: number;
+  zScore: number | null;
+  isAnomaly: boolean;
+  sampleCount: number;
+  observedAt: string;
+}
+
+const latestAnomalyEvidence = new Map<
+  AnomalyEvidenceSnapshot["metric"],
+  AnomalyEvidenceSnapshot
+>();
+
+export function getAnomalyEvidenceSnapshot(): AnomalyEvidenceSnapshot[] {
+  return Array.from(latestAnomalyEvidence.values()).map((item) => ({
+    ...item,
+  }));
+}
 
 const anomaliesDetected = new Gauge({
   name: "ledgerlab_anomalies_detected",
@@ -43,21 +64,29 @@ for (const metric of ["latency", "error_rate", "outbox_backlog"]) {
 }
 
 function recordAnomaly(
-  metric: string,
-  isAnomaly: boolean,
+  metric: AnomalyEvidenceSnapshot["metric"],
+  result: AnomalyResult,
+  sampleCount: number,
 ): void {
-  anomaliesDetected.set(
-    { metric },
-    isAnomaly ? 1 : 0,
-  );
+  latestAnomalyEvidence.set(metric, {
+    metric,
+    observedAt: new Date().toISOString(),
+    value: result.value,
+    movingAverage: result.movingAverage,
+    zScore: result.zScore,
+    isAnomaly: result.isAnomaly,
+    sampleCount,
+  });
+
+  anomaliesDetected.set({ metric }, result.isAnomaly ? 1 : 0);
 
   const wasAnomaly = previousAnomalyState.get(metric) ?? false;
 
-  if (isAnomaly && !wasAnomaly) {
+  if (result.isAnomaly && !wasAnomaly) {
     anomalyEvents.inc({ metric });
   }
 
-  previousAnomalyState.set(metric, isAnomaly);
+  previousAnomalyState.set(metric, result.isAnomaly);
 }
 
 const httpRequestsTotal = new Counter({
@@ -154,7 +183,12 @@ for (const row of result.rows) {
 
 const backlogResult = outboxDetector.observe(totalBacklog);
 
-recordAnomaly("outbox_backlog", backlogResult.isAnomaly);
+// In refreshOutboxBacklog()
+recordAnomaly(
+  "outbox_backlog",
+  backlogResult,
+  outboxDetector.sampleCount,
+);
 }
 
 let requestSamples = 0;
@@ -169,7 +203,12 @@ export function refreshHttpErrorRate(): void {
 
   const result = errorRateDetector.observe(errorRate);
 
-  recordAnomaly("error_rate", result.isAnomaly);
+  // In refreshHttpErrorRate()
+recordAnomaly(
+  "error_rate",
+  result,
+  errorRateDetector.sampleCount,
+);
 
   requestSamples = 0;
   errorSamples = 0;
@@ -207,7 +246,12 @@ if (res.statusCode >= 400) {
 
 const latencyResult = latencyDetector.observe(durationSeconds);
 
-recordAnomaly("latency", latencyResult.isAnomaly);
+// In metricsMiddleware
+recordAnomaly(
+  "latency",
+  latencyResult,
+  latencyDetector.sampleCount,
+);
   });
 
   next();
@@ -257,3 +301,5 @@ export async function refreshKafkaConsumerLag(): Promise<void> {
     await kafkaAdmin.disconnect();
   }
 }
+
+

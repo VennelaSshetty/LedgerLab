@@ -12,6 +12,7 @@ import { executeStressTransfers } from "../helpers/transfer-stress-harness";
 import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
+import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
 const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -380,6 +381,17 @@ expect(finalState.rows[0]).toEqual({
 
 await writeFailureLabReport({
   scenario: "API Crash",
+  baseline: "API processing transfer requests normally",
+  fault: "API process terminated before database COMMIT",
+  recovery: "API restarted and same idempotency-key retry committed successfully",
+  recoveryTimeMs: recovery.recoveryTimeMs,
+  confirmedBy: recovery.confirmedBy,
+  availability: metrics.getAvailabilityStatistics(),
+  invariants: invariantResults,
+});
+
+await writeIncidentReport({
+  scenario: "api-crash",
   baseline: "API processing transfer requests normally",
   fault: "API process terminated before database COMMIT",
   recovery: "API restarted and same idempotency-key retry committed successfully",

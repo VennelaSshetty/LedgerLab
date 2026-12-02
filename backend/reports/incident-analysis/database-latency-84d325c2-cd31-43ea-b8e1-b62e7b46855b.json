@@ -1,0 +1,73 @@
+{
+  "runId": "84d325c2-cd31-43ea-b8e1-b62e7b46855b",
+  "report": {
+    "title": "Database Latency Incident",
+    "scenario": "database-latency",
+    "faultType": "DATABASE_LATENCY",
+    "rootCause": "Artificial latency was introduced in the PostgreSQL connection path through Toxiproxy.",
+    "baseline": "PostgreSQL operating with normal response latency",
+    "observedFault": "Artificial database latency injected through Toxiproxy",
+    "impact": "100.00% operation availability (1 successful, 0 failed out of 1 attempts).",
+    "recovery": "Database latency fault removed",
+    "recoveryTimeMs": 4.255900000000111,
+    "confirmedBy": "PostgreSQL latency fault removed",
+    "invariantSummary": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "notVerified": 0,
+      "overallStatus": "PASS"
+    },
+    "invariants": [
+      {
+        "invariant": "I1",
+        "name": "Total money conservation",
+        "status": "PASS",
+        "message": "Total current account balances match the original opening balances.",
+        "expectedTotalPaise": "9160000",
+        "actualTotalPaise": "9160000",
+        "missingOpeningBalanceAccounts": "0"
+      },
+      {
+        "invariant": "I2",
+        "name": "Debit-credit equality",
+        "status": "PASS",
+        "message": "Total debits equal total credits, and every transfer is individually balanced.",
+        "totalDebitsPaise": "1480000",
+        "totalCreditsPaise": "1480000",
+        "imbalancedTransfers": "0"
+      },
+      {
+        "invariant": "I3",
+        "name": "No negative balances",
+        "status": "PASS",
+        "message": "No accounts have negative balances.",
+        "negativeAccountCount": "0",
+        "negativeAccounts": []
+      },
+      {
+        "invariant": "I4",
+        "name": "Exactly-once financial effect",
+        "status": "PASS",
+        "message": "Every persisted idempotency record references one completed transfer with exactly one matching debit and credit.",
+        "invalidRecordCount": "0"
+      },
+      {
+        "invariant": "I5",
+        "name": "No partial transfers",
+        "status": "PASS",
+        "message": "Every transfer has ledger entries consistent with its status, amount, and accounts.",
+        "invalidTransferCount": "0",
+        "invalidTransfers": []
+      },
+      {
+        "invariant": "I6",
+        "name": "Projection-versus-ledger consistency",
+        "status": "PASS",
+        "message": "Every account balance matches its opening balance and ledger entries.",
+        "inconsistentAccountCount": "0",
+        "inconsistentAccounts": []
+      }
+    ]
+  }
+}
