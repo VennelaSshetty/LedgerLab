@@ -17,6 +17,42 @@ import { AnomalyDetector, type AnomalyResult } from "./anomaly-detector";
 
 export const registry = new Registry();
 
+const TRANSFER_RATE_WINDOW_MS = 60_000;
+const MAX_LATENCY_SAMPLES = 10_000;
+
+type TimedSample = {
+  timestamp: number;
+  value: number;
+};
+
+const successfulTransferTimestamps: number[] = [];
+const latencySamples: TimedSample[] = [];
+
+function pruneTransferSamples(now: number): void {
+  while (
+    successfulTransferTimestamps.length > 0 &&
+    successfulTransferTimestamps[0] <= now - TRANSFER_RATE_WINDOW_MS
+  ) {
+    successfulTransferTimestamps.shift();
+  }
+}
+
+function recordSuccessfulTransfer(timestamp: number): void {
+  successfulTransferTimestamps.push(timestamp);
+  pruneTransferSamples(timestamp);
+}
+
+function recordLatencySample(timestamp: number, durationSeconds: number): void {
+  latencySamples.push({
+    timestamp,
+    value: durationSeconds,
+  });
+
+  if (latencySamples.length > MAX_LATENCY_SAMPLES) {
+    latencySamples.shift();
+  }
+}
+
 const latencyDetector = new AnomalyDetector();
 const errorRateDetector = new AnomalyDetector();
 const outboxDetector = new AnomalyDetector();
@@ -40,6 +76,54 @@ export function getAnomalyEvidenceSnapshot(): AnomalyEvidenceSnapshot[] {
   return Array.from(latestAnomalyEvidence.values()).map((item) => ({
     ...item,
   }));
+}
+
+export interface DashboardOverviewSnapshot {
+  transfersPerSecond: number;
+  p99LatencyMs: number | null;
+  outboxBacklog: number | null;
+  consumerLag: number | null;
+  observedAt: string;
+}
+
+export async function getDashboardOverviewSnapshot(): Promise<DashboardOverviewSnapshot> {
+  const now = Date.now();
+
+  pruneTransferSamples(now);
+
+  const sortedLatencies = latencySamples
+    .map((sample) => sample.value)
+    .sort((a, b) => a - b);
+
+  const p99Index = Math.ceil(sortedLatencies.length * 0.99) - 1;
+
+const [outboxMetrics, kafkaMetrics] = await Promise.all([
+  outboxBacklog.get(),
+  kafkaConsumerLag.get(),
+]);
+
+  const backlogAvailable = outboxBacklogAvailable;
+const lagAvailable = kafkaConsumerLagAvailable;
+
+  return {
+    transfersPerSecond:
+      successfulTransferTimestamps.length / (TRANSFER_RATE_WINDOW_MS / 1000),
+
+    p99LatencyMs:
+      sortedLatencies.length > 0
+        ? sortedLatencies[p99Index] * 1000
+        : null,
+
+    outboxBacklog: backlogAvailable
+      ? outboxMetrics.values.reduce((total, item) => total + item.value, 0)
+      : null,
+
+    consumerLag: lagAvailable
+      ? kafkaMetrics.values.reduce((total, item) => total + item.value, 0)
+      : null,
+
+    observedAt: new Date(now).toISOString(),
+  };
 }
 
 const anomaliesDetected = new Gauge({
@@ -153,6 +237,9 @@ export async function refreshReconciliationMismatches(): Promise<void> {
   lastReconciliationRefresh = Date.now();
 }
 
+let outboxBacklogAvailable = false;
+let kafkaConsumerLagAvailable = false;
+
 export async function refreshOutboxBacklog(): Promise<void> {
   const result = await pool.query<{ status: string; count: string }>(
     `
@@ -189,6 +276,8 @@ recordAnomaly(
   backlogResult,
   outboxDetector.sampleCount,
 );
+
+outboxBacklogAvailable = true;
 }
 
 let requestSamples = 0;
@@ -238,6 +327,27 @@ export const metricsMiddleware: RequestHandler = (
     httpRequestsTotal.inc(labels);
 httpRequestDuration.observe(labels, durationSeconds);
 
+const observedAt = Date.now();
+
+// Count only newly created transfers.
+// 200 responses are idempotent replays, not new transfers.
+if (
+  req.method === "POST" &&
+  route === "/api/transfers/" &&
+  res.statusCode === 201
+) {
+  recordSuccessfulTransfer(observedAt);
+}
+
+// Exclude monitoring and health-check traffic from dashboard latency.
+if (
+  route !== "/metrics" &&
+  route !== "/health" &&
+  !route.startsWith("/api/dashboard")
+) {
+  recordLatencySample(observedAt, durationSeconds);
+}
+
 requestSamples++;
 
 if (res.statusCode >= 400) {
@@ -257,7 +367,9 @@ recordAnomaly(
   next();
 };
 
-export async function refreshKafkaConsumerLag(): Promise<void> {
+let kafkaLagRefreshInFlight: Promise<void> | null = null;
+
+async function refreshKafkaConsumerLagInternal(): Promise<void> {
   const topic = process.env.KAFKA_TOPIC ?? "ledger.transfer-events.v1";
   const groupId =
     process.env.KAFKA_CONSUMER_GROUP_ID ??
@@ -297,9 +409,20 @@ export async function refreshKafkaConsumerLag(): Promise<void> {
         Number(lag),
       );
     }
+
+    kafkaConsumerLagAvailable = true;
   } finally {
     await kafkaAdmin.disconnect();
   }
 }
 
+export function refreshKafkaConsumerLag(): Promise<void> {
+  if (!kafkaLagRefreshInFlight) {
+    kafkaLagRefreshInFlight = refreshKafkaConsumerLagInternal().finally(() => {
+      kafkaLagRefreshInFlight = null;
+    });
+  }
+
+  return kafkaLagRefreshInFlight;
+}
 

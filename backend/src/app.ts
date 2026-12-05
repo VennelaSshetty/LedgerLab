@@ -11,6 +11,7 @@ import {
   refreshHttpErrorRate,
   registry,
 } from "./observability/metrics";
+import dashboardRouter from "./routes/dashboard.routes";
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/accounts", accountsRouter);
 app.use("/api/transfers", transfersRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 if (isNaiveModeEnabled) {
   app.use("/api/naive-transfers", naiveTransfersRouter);
