@@ -13,6 +13,7 @@ import {
 } from "./observability/metrics";
 import dashboardRouter from "./routes/dashboard.routes";
 import ledgerRouter from "./routes/ledger.routes";
+import reconciliationRouter from "./routes/reconciliation.routes";
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.use("/api/accounts", accountsRouter);
 app.use("/api/transfers", transfersRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/ledger", ledgerRouter);
+app.use("/api/reconciliation", reconciliationRouter);
 
 if (isNaiveModeEnabled) {
   app.use("/api/naive-transfers", naiveTransfersRouter);

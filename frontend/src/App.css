@@ -1565,3 +1565,23 @@
 }
 
 
+.reconciliation-issue-detail {
+  color: #8291a8;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 5px;
+  white-space: normal;
+}
+
+.reconciliation-failed {
+  display: inline-block;
+  padding: 5px 8px;
+  color: #f1aaaa;
+  background: #35232d;
+  border: 1px solid #593541;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+
