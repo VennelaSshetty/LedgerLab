@@ -169,7 +169,7 @@ if (afterBalanceRead) {
       transferId: transfer.id,
       fromAccountId: input.fromAccountId,
       toAccountId: input.toAccountId,
-      amountPaise: input.amountPaise,
+      amountPaise: String(input.amountPaise),
     };
 
     await client.query(

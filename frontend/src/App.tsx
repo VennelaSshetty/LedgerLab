@@ -5,6 +5,7 @@ import LedgerExplorerPage from './pages/LedgerExplorerPage'
 import ReconciliationPage from './pages/ReconciliationPage'
 import FailureLabPage from './pages/FailureLabPage'
 import IncidentReportPage from './pages/IncidentReportPage'
+import comparisonResults from './data/comparison-results-12345.json'
 
 interface OverviewData {
   transfersPerSecond: number | null
@@ -12,6 +13,30 @@ interface OverviewData {
   outboxBacklog: number | null
   consumerLag: number | null
   observedAt: string
+}
+
+type VerificationStatus = 'PASS' | 'FAIL' | 'NOT VERIFIED'
+
+interface InvariantResult {
+  invariant: string
+  name: string
+  status: VerificationStatus
+  message: string
+}
+
+interface VerificationData {
+  observedAt: string
+  invariants: InvariantResult[]
+  reconciliation: {
+    totalAccounts: number
+    consistentAccounts: number
+    issues: Array<{
+      code: string
+      accountId: string
+      details?: string
+    }>
+    status: VerificationStatus
+  }
 }
 
 const invariants = [
@@ -34,10 +59,57 @@ function formatMetric(value: number | null | undefined, decimals = 0) {
   })
 }
 
+interface BenchmarkRun {
+  p50: number
+  p95: number
+  p99: number
+}
+
+interface BenchmarkResults {
+  config: {
+    seed: number
+    totalRequests: number
+    concurrency: number
+    expectedSuccess: number
+    expectedFailure: number
+  }
+  safe: BenchmarkRun[]
+  naive: BenchmarkRun[]
+  correctness: {
+    safe: {
+      success: number
+      failure: number
+      timeout: number
+      unknown: number
+    }
+    naive: {
+      success: number
+      failure: number
+      timeout: number
+      unknown: number
+    }
+  }
+}
+
+function averageMetric(
+  runs: BenchmarkRun[],
+  metric: keyof BenchmarkRun,
+) {
+  if (runs.length === 0) return 0
+
+  return runs.reduce((total, run) => total + run[metric], 0) / runs.length
+}
+
+function formatLatency(value: number) {
+  return `${value.toFixed(2)} ms`
+}
+
 function App() {
   const [overview, setOverview] = useState<OverviewData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [verification, setVerification] = useState<VerificationData | null>(null)
+const [verificationError, setVerificationError] = useState<string | null>(null)
 const [activePage, setActivePage] = useState<
   | 'overview'
   | 'transfers'
@@ -73,8 +145,36 @@ const [activePage, setActivePage] = useState<
       }
     }
 
+    async function loadVerification() {
+  try {
+    const response = await fetch('/api/dashboard/verification')
+
+    if (!response.ok) {
+      throw new Error(`Verification API returned ${response.status}`)
+    }
+
+    const data: VerificationData = await response.json()
+
+    if (active) {
+      setVerification(data)
+      setVerificationError(null)
+    }
+  } catch (err) {
+    if (active) {
+      setVerificationError(
+        err instanceof Error ? err.message : 'Unable to load verification',
+      )
+    }
+  }
+}
+
     void loadOverview()
-    const interval = window.setInterval(loadOverview, 5000)
+void loadVerification()
+
+const interval = window.setInterval(() => {
+  void loadOverview()
+  void loadVerification()
+}, 5000)
 
     return () => {
       active = false
@@ -116,6 +216,20 @@ const [activePage, setActivePage] = useState<
   const updatedAt = overview?.observedAt
     ? new Date(overview.observedAt).toLocaleTimeString()
     : 'Waiting for data'
+
+  const benchmark = comparisonResults as BenchmarkResults
+
+const naiveMetrics = {
+  p50: averageMetric(benchmark.naive, 'p50'),
+  p95: averageMetric(benchmark.naive, 'p95'),
+  p99: averageMetric(benchmark.naive, 'p99'),
+}
+
+const safeMetrics = {
+  p50: averageMetric(benchmark.safe, 'p50'),
+  p95: averageMetric(benchmark.safe, 'p95'),
+  p99: averageMetric(benchmark.safe, 'p99'),
+}
 
   return (
     <main className="app-shell">
@@ -235,11 +349,27 @@ const [activePage, setActivePage] = useState<
             </div>
 
             <div className="balance-status">
-              <span className="status-dot neutral" />
-              <div>
-                <strong>Books balance</strong>
-                <span>Verification not connected</span>
-              </div>
+              <span
+  className={`status-dot ${
+    verification?.reconciliation.status === 'PASS'
+      ? 'live'
+      : verification?.reconciliation.status === 'FAIL'
+        ? 'danger'
+        : 'neutral'
+  }`}
+/>
+<div>
+  <strong>Books balance</strong>
+  <span>
+    {verification?.reconciliation.status === 'PASS'
+  ? `${verification?.reconciliation.consistentAccounts}/${verification?.reconciliation.totalAccounts} accounts balanced`
+  : verification?.reconciliation.status === 'FAIL'
+    ? `${verification?.reconciliation.issues.length} reconciliation issues`
+    : verification?.reconciliation.status === 'NOT VERIFIED'
+      ? 'Not verified · no accounts available'
+      : 'Verification pending'}
+  </span>
+</div>
             </div>
           </section>
 
@@ -312,15 +442,50 @@ const [activePage, setActivePage] = useState<
                     <strong>{item.name}</strong>
                     <span>{item.detail}</span>
                   </div>
-                  <span className="unverified-status">
-                    <span className="status-dot neutral" />
-                    Not verified
-                  </span>
+                 {(() => {
+  const result = verification?.invariants.find(
+    (entry) => entry.invariant === item.id,
+  )
+  const status = result?.status ?? 'NOT VERIFIED'
+
+    const benchmark = comparisonResults as BenchmarkResults
+
+  const naiveMetrics = {
+    p50: averageMetric(benchmark.naive, 'p50'),
+    p95: averageMetric(benchmark.naive, 'p95'),
+    p99: averageMetric(benchmark.naive, 'p99'),
+  }
+
+  const safeMetrics = {
+    p50: averageMetric(benchmark.safe, 'p50'),
+    p95: averageMetric(benchmark.safe, 'p95'),
+    p99: averageMetric(benchmark.safe, 'p99'),
+  }
+
+  return (
+    <span className="unverified-status" title={result?.message}>
+      <span
+        className={`status-dot ${
+          status === 'PASS'
+            ? 'live'
+            : status === 'FAIL'
+              ? 'danger'
+              : 'neutral'
+        }`}
+      />
+      {status === 'NOT VERIFIED' ? 'Not verified' : status}
+    </span>
+  )
+})()}
                 </div>
               ))}
               <div className="invariant-footer">
-                Invariant verification results are not yet connected to the dashboard API.
-              </div>
+  {verificationError
+    ? `Verification unavailable: ${verificationError}`
+    : verification
+      ? `Live verification · Last checked ${new Date(verification.observedAt).toLocaleTimeString()}`
+      : 'Waiting for verification results...'}
+</div>
             </div>
           </section>
 
@@ -342,10 +507,30 @@ const [activePage, setActivePage] = useState<
                     <span>Unsafe transfer path</span>
                   </div>
                 </div>
-                <div className="comparison-empty">
-                  <strong>—</strong>
-                  <span>Benchmark data not connected</span>
-                </div>
+               <div className="comparison-stats">
+  <div className="comparison-stat">
+    <span>Average P50</span>
+    <strong>{formatLatency(naiveMetrics.p50)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Average P95</span>
+    <strong>{formatLatency(naiveMetrics.p95)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Average P99</span>
+    <strong>{formatLatency(naiveMetrics.p99)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Requests per run</span>
+    <strong>{benchmark.config.totalRequests}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Successful / Rejected</span>
+    <strong>
+      {benchmark.correctness.naive.success} / {benchmark.correctness.naive.failure}
+    </strong>
+  </div>
+</div>
               </article>
 
               <article className="comparison-card correct-card">
@@ -356,10 +541,30 @@ const [activePage, setActivePage] = useState<
                     <span>Transactional ledger path</span>
                   </div>
                 </div>
-                <div className="comparison-empty">
-                  <strong>—</strong>
-                  <span>Benchmark data not connected</span>
-                </div>
+               <div className="comparison-stats">
+  <div className="comparison-stat">
+    <span>Average P50</span>
+    <strong>{formatLatency(safeMetrics.p50)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Average P95</span>
+    <strong>{formatLatency(safeMetrics.p95)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Average P99</span>
+    <strong>{formatLatency(safeMetrics.p99)}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Requests per run</span>
+    <strong>{benchmark.config.totalRequests}</strong>
+  </div>
+  <div className="comparison-stat">
+    <span>Successful / Rejected</span>
+    <strong>
+      {benchmark.correctness.safe.success} / {benchmark.correctness.safe.failure}
+    </strong>
+  </div>
+</div>
               </article>
             </div>
           </section>

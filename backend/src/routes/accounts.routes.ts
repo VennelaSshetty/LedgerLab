@@ -11,7 +11,7 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 router.post("/", async (req, res) => {
-  const { userId } = req.body ?? {};
+  const { userId, openingBalancePaise = "0" } = req.body ?? {};
 
   if (typeof userId !== "string" || !UUID_REGEX.test(userId)) {
     return res.status(400).json({
@@ -19,9 +19,20 @@ router.post("/", async (req, res) => {
     });
   }
 
-  try {
-    const account = await createAccount(userId);
+  if (
+    typeof openingBalancePaise !== "string" ||
+    !/^\d+$/.test(openingBalancePaise)
+  ) {
+    return res.status(400).json({
+      error: "openingBalancePaise must be a non-negative integer string",
+    });
+  }
 
+  try {
+    const account = await createAccount(
+      userId,
+      BigInt(openingBalancePaise)
+    );
     return res.status(201).json({
       message: "Account created successfully",
       account,

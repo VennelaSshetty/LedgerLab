@@ -1379,3 +1379,29 @@
   }
 }
 
+.comparison-stats {
+  border-top: 1px solid #263249;
+  margin-top: 18px;
+  padding-top: 15px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px 12px;
+}
+
+.comparison-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comparison-stat span {
+  color: #8291a8;
+  font-size: 10px;
+}
+
+.comparison-stat strong {
+  color: #e0e7f0;
+  font-size: 17px;
+  font-weight: 650;
+}
+

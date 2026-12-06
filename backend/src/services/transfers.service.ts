@@ -317,7 +317,7 @@ await client.query(
   transferId: transfer.id,
   fromAccountId: input.fromAccountId,
   toAccountId: input.toAccountId,
-  amountPaise: input.amountPaise,
+ amountPaise: String(input.amountPaise),
   occurredAt: transfer.created_at.toISOString(),
 }),
   ]
