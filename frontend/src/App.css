@@ -1405,3 +1405,163 @@
   font-weight: 650;
 }
 
+
+/* Ledger Explorer - API integration */
+
+.ledger-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ledger-refresh {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.ledger-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ledger-summary > div {
+  padding: 14px;
+  background: #0f1829;
+  border: 1px solid #253149;
+  border-radius: 8px;
+}
+
+.ledger-summary span,
+.ledger-summary strong {
+  display: block;
+}
+
+.ledger-summary span {
+  color: #8291a8;
+  font-size: 10px;
+}
+
+.ledger-summary strong {
+  color: #e6edf6;
+  font-size: 20px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-table {
+  min-width: 950px;
+  white-space: nowrap;
+}
+
+.ledger-table th,
+.ledger-table td {
+  font-size: 10px;
+}
+
+.ledger-id {
+  font-family: var(--mono);
+  font-size: 10px !important;
+  color: #a9b9d0 !important;
+}
+
+.ledger-sequence {
+  color: #a5cdb5 !important;
+  font-family: var(--mono);
+}
+
+.ledger-entry-badge {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.debit-badge {
+  color: #f0a5a5;
+  background: #35232d;
+  border: 1px solid #593541;
+}
+
+.credit-badge {
+  color: #91dfb0;
+  background: #1c342e;
+  border: 1px solid #315b48;
+}
+
+.ledger-debit,
+.ledger-credit {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ledger-debit {
+  color: #efa0a0 !important;
+}
+
+.ledger-credit {
+  color: #91dfb0 !important;
+}
+
+.ledger-date {
+  color: #8291a8 !important;
+  font-size: 10px !important;
+}
+
+.ledger-error {
+  padding: 15px;
+  margin-bottom: 17px;
+  background: #291d2a;
+  border: 1px solid #693d49;
+  border-radius: 8px;
+}
+
+.ledger-error strong {
+  color: #f1aaaa;
+  font-size: 12px;
+}
+
+.ledger-error p {
+  color: #c99da5;
+  font-size: 11px;
+  margin: 7px 0 12px;
+}
+
+.ledger-error .secondary-button {
+  min-height: 34px;
+}
+
+.ledger-totals {
+  grid-template-columns: 1fr 1fr 1fr;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 850px) {
+  .ledger-controls {
+    width: 100%;
+  }
+
+  .ledger-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .ledger-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ledger-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ledger-totals {
+    grid-template-columns: 1fr;
+  }
+}
+
+
