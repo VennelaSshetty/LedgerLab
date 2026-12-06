@@ -1584,4 +1584,216 @@
   font-weight: 700;
 }
 
+.failure-scenario-card.selected {
+  border-color: #6388df;
+  background: #151f32;
+}
+
+.failure-config-value {
+  padding: 12px;
+  border: 1px solid #253149;
+  border-radius: 7px;
+  background: #101827;
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
+.failure-test-file {
+  overflow-wrap: anywhere;
+  color: #91a0b6;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.failure-output {
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #253149;
+  border-radius: 7px;
+  background: #101827;
+  color: #cbd5e1;
+  font-family: monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.failure-invariant-list {
+  display: grid;
+  gap: 8px;
+}
+
+.failure-invariant-list p {
+  margin: 6px 0 0;
+  color: #91a0b6;
+  font-size: 12px;
+}
+
+.failure-form a.secondary-button {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+
+
+.failure-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.failure-detail-heading h2 {
+  margin: 8px 0;
+}
+
+.failure-back-button {
+  margin-bottom: 12px;
+}
+
+.failure-details-panel,
+.failure-results-panel {
+  margin-bottom: 20px;
+}
+
+.failure-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.failure-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #253149;
+  border-radius: 8px;
+  background: #101827;
+}
+
+.failure-detail-item > span {
+  color: #91a0b6;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.failure-detail-item > strong {
+  color: #e2e8f0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.failure-start-area {
+  margin-top: 22px;
+}
+
+.failure-start-area .primary-button {
+  width: 100%;
+}
+
+.failure-invariant-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.failure-invariant-list h3,
+.failure-output-section h3 {
+  margin: 0 0 8px;
+}
+
+.failure-invariant-result {
+  padding: 14px;
+  border: 1px solid #253149;
+  border-radius: 8px;
+  background: #101827;
+}
+
+.failure-invariant-result > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.failure-invariant-result strong {
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
+.failure-invariant-result p {
+  margin: 8px 0 0;
+  color: #91a0b6;
+  font-size: 12px;
+}
+
+.failure-pass {
+  color: #4ade80;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.failure-fail {
+  color: #f87171;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.failure-report-link {
+  display: inline-block;
+  margin-top: 20px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.failure-output-section {
+  margin-top: 24px;
+}
+
+.failure-output {
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #253149;
+  border-radius: 7px;
+  background: #101827;
+  color: #cbd5e1;
+  font-family: monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.failure-timeline-events {
+  display: grid;
+  gap: 20px;
+}
+
+.failure-timeline-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.failure-timeline-event p {
+  margin: 5px 0 0;
+  color: #91a0b6;
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  .failure-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .failure-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
 

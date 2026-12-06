@@ -14,6 +14,7 @@ import {
 import dashboardRouter from "./routes/dashboard.routes";
 import ledgerRouter from "./routes/ledger.routes";
 import reconciliationRouter from "./routes/reconciliation.routes";
+import failureLabRouter from "./routes/failure-lab.routes";
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.use("/api/transfers", transfersRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/ledger", ledgerRouter);
 app.use("/api/reconciliation", reconciliationRouter);
+app.use("/api/failure-lab", failureLabRouter);
 
 if (isNaiveModeEnabled) {
   app.use("/api/naive-transfers", naiveTransfersRouter);
