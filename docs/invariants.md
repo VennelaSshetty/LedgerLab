@@ -35,8 +35,7 @@ Duplicate requests must not create duplicate transfers.
 
 ## I5: No Partial Transfers
 
-A transfer must be completely executed or completely
-rolled back.
+A transfer must be completely executed or completely rolled back.
 
 All operations succeed or none do.
 

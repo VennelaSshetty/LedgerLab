@@ -284,14 +284,13 @@ export default function TransfersPage() {
           ) : (
             <div className="transfer-response">
               <div className="response-empty">
-                <span
-                  className={`status-dot ${
-                    response.status >= 200 &&
-                    response.status < 300
-                      ? "neutral"
-                      : "neutral"
-                  }`}
-                />
+               <span
+  className={`status-dot ${
+    response.status >= 200 && response.status < 300
+      ? "live"
+      : "danger"
+  }`}
+/>
                 <strong>
                   {response.status === 0
                     ? "Network error"

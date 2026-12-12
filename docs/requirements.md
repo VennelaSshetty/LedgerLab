@@ -1,4 +1,3 @@
-
 # LedgerLab — System Requirements
 
 ## 1. Project Overview
