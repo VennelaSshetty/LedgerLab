@@ -180,3 +180,12 @@ jobs:
           FAILURE_LAB_ENABLED: "true"
         run: |
           npx vitest run tests/integration/failure-lab.api-crash.test.ts
+
+      - name: Run consumer crash Failure Lab scenario
+        working-directory: backend
+        env:
+          FAILURE_LAB_ENABLED: "true"
+          KAFKA_CONSUMER_ENABLED: "true"
+          OUTBOX_PUBLISHER_ENABLED: "false"
+        run: |
+          npx vitest run tests/integration/failure-lab.consumer-crash.test.ts
