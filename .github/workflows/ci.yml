@@ -106,7 +106,7 @@ jobs:
 
       - name: Create LedgerLab database roles
         run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
+          PGPASSWORD="$PG_BOOTSTRAP_PASSWORD" psql \
             -h 127.0.0.1 -U postgres -d ledgerlab_test \
             -v ON_ERROR_STOP=1 <<'SQL'
 
@@ -136,7 +136,7 @@ jobs:
 
       - name: Grant verifier read permissions
         run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
+         PGPASSWORD="$PG_BOOTSTRAP_PASSWORD" psql \
             -h 127.0.0.1 -U postgres -d ledgerlab_test \
             -v ON_ERROR_STOP=1 <<'SQL'
 
@@ -147,7 +147,7 @@ jobs:
 
       - name: Grant restricted application permissions
         run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
+          PGPASSWORD="$PG_BOOTSTRAP_PASSWORD" psql \
             -h 127.0.0.1 -U postgres -d ledgerlab_test \
             -v ON_ERROR_STOP=1 <<'SQL'
 
