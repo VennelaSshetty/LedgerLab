@@ -281,91 +281,7 @@ export default function IncidentReportPage() {
             </div>
           </section>
 
-          <section className="incident-detail-grid">
-            <article className="incident-panel">
-              <h2>Failure analysis</h2>
-              <p className="transfer-subtitle">
-                Root cause and observed system behaviour.
-              </p>
-
-              <div className="incident-analysis-content">
-                <span>Deterministic root cause</span>
-                <p>{report.rootCause}</p>
-
-                <span>AI assessment</span>
-                <p>{ai.analysis.likelyRootCause}</p>
-
-                <span>Impact assessment</span>
-                <p>{ai.analysis.impactAssessment}</p>
-              </div>
-            </article>
-
-            <article className="incident-panel">
-              <h2>Recovery analysis</h2>
-              <p className="transfer-subtitle">
-                Recovery actions and system restoration.
-              </p>
-
-              <div className="incident-analysis-content">
-                <span>Observed recovery</span>
-                <p>{report.recovery}</p>
-
-                <span>AI recovery assessment</span>
-                <p>{ai.analysis.recoveryAssessment}</p>
-
-                <span>Confirmed by</span>
-                <p>{report.confirmedBy}</p>
-              </div>
-            </article>
-          </section>
-
-          <section className="incident-panel">
-            <div className="incident-section-heading">
-              <div>
-                <h2>AI incident analysis</h2>
-                <p>{ai.analysis.summary}</p>
-              </div>
-              <span className="verification-tag">
-                {ai.accepted ? 'ACCEPTED' : 'REJECTED'}
-              </span>
-            </div>
-
-            <div className="incident-analysis-content">
-              <span>Grounding validation</span>
-              <p>
-                {ai.grounding.accepted
-                  ? 'All generated claims passed grounding validation.'
-                  : 'Grounding validation reported issues.'}
-              </p>
-
-              {ai.grounding.issues.length > 0 && (
-                <>
-                  <span>Grounding issues</span>
-                  {ai.grounding.issues.map((issue, index) => (
-                    <p key={index}>{issue}</p>
-                  ))}
-                </>
-              )}
-
-              <span>Evidence-backed claims</span>
-              {ai.analysis.claims.map((claim, index) => (
-                <div className="incident-claim" key={index}>
-                  <p>{claim.claim}</p>
-                  <small>Evidence: {claim.evidenceIds.join(', ') || 'None'}</small>
-                </div>
-              ))}
-
-              {ai.analysis.limitations.length > 0 && (
-                <>
-                  <span>Analysis limitations</span>
-                  {ai.analysis.limitations.map((limitation, index) => (
-                    <p key={index}>{limitation}</p>
-                  ))}
-                </>
-              )}
-            </div>
-          </section>
-
+          
           <section className="incident-panel">
             <div className="incident-section-heading">
               <div>
@@ -401,32 +317,140 @@ export default function IncidentReportPage() {
             </div>
           </section>
 
+
+          <section className="incident-detail-grid">
+            <article className="incident-panel">
+              <h2>Failure analysis</h2>
+              <p className="transfer-subtitle">
+                Root cause and observed system behaviour.
+              </p>
+
+              <div className="incident-analysis-content">
+                <span>Deterministic root cause</span>
+                <p>{report.rootCause}</p>
+<span>AI-generated assessment</span>
+<p>{ai.analysis.likelyRootCause}</p>
+
+                <span>Impact assessment</span>
+                <p>{ai.analysis.impactAssessment}</p>
+              </div>
+            </article>
+
+            <article className="incident-panel">
+              <h2>Recovery analysis</h2>
+              <p className="transfer-subtitle">
+                Recovery actions and system restoration.
+              </p>
+
+              <div className="incident-analysis-content">
+                <span>Observed recovery</span>
+                <p>{report.recovery}</p>
+<span>AI-generated recovery assessment</span>
+<p>{ai.analysis.recoveryAssessment}</p>
+
+                <span>Confirmed by</span>
+                <p>{report.confirmedBy}</p>
+              </div>
+            </article>
+          </section>
+
           <section className="incident-panel">
             <div className="incident-section-heading">
               <div>
-                <h2>Evidence collected</h2>
-                <p>
-                  Timeline, metrics, anomalies and logs supporting this report.
-                </p>
+                <h2>AI incident analysis</h2>
+               <p>
+  AI-generated interpretation checked against the deterministic
+  incident evidence. Claims are accepted only when they pass
+  grounding validation.
+</p>
               </div>
               <span className="verification-tag">
-                {evidence.items.length} ITEMS
+                {ai.accepted ? 'ACCEPTED' : 'REJECTED'}
               </span>
             </div>
 
-            <div className="incident-evidence-list">
-              {evidence.items.map((item) => (
-                <article className="incident-evidence-item" key={item.evidence_id}>
-                  <div className="incident-evidence-heading">
-                    <strong>{item.evidence_id} · {item.type}</strong>
-                    <span>{formatDate(item.timestamp)}</span>
-                  </div>
-                  <p>Source: {item.source}</p>
-                  <pre>{JSON.stringify(item.data, null, 2)}</pre>
-                </article>
+            <div className="incident-analysis-content">
+              <span>Grounding validation</span>
+              <p>
+                {ai.grounding.accepted
+                  ? 'All generated claims passed grounding validation.'
+                  : 'Grounding validation reported issues.'}
+              </p>
+
+              {ai.grounding.issues.length > 0 && (
+                <>
+                  <span>Grounding issues</span>
+                  {ai.grounding.issues.map((issue, index) => (
+                    <p key={index}>{issue}</p>
+                  ))}
+                </>
+              )}
+
+              <span>Evidence-backed claims</span>
+              {ai.analysis.claims.map((claim, index) => (
+                <div className="incident-claim" key={index}>
+                  <p>{claim.claim}</p>
+                  <small>
+  Evidence:{' '}
+  {claim.evidenceIds.length > 0
+    ? claim.evidenceIds.map((id, index) => (
+        <span key={id}>
+          {index > 0 && ', '}
+          <a href={`#${id}`}>{id}</a>
+        </span>
+      ))
+    : 'None'}
+</small>
+                </div>
               ))}
+
+              {ai.analysis.limitations.length > 0 && (
+                <>
+                  <span>Analysis limitations</span>
+                  {ai.analysis.limitations.map((limitation, index) => (
+                    <p key={index}>{limitation}</p>
+                  ))}
+                </>
+              )}
             </div>
           </section>
+          
+<section className="incident-panel">
+  <div className="incident-section-heading">
+    <div>
+      <h2>Evidence collected</h2>
+      <p>
+        Expand individual evidence items to inspect the original logs,
+        metrics and timeline data.
+      </p>
+    </div>
+    <span className="verification-tag">
+      {evidence.items.length} ITEMS
+    </span>
+  </div>
+
+  <div className="incident-evidence-list">
+    {evidence.items.map((item) => (
+      <details
+        className="incident-evidence-item"
+        id={item.evidence_id}
+        key={item.evidence_id}
+      >
+        <summary className="incident-evidence-heading">
+          <strong>
+            {item.evidence_id} · {item.type}
+          </strong>
+          <span>{formatDate(item.timestamp)}</span>
+        </summary>
+
+        <p>Source: {item.source}</p>
+
+        <pre>{JSON.stringify(item.data, null, 2)}</pre>
+      </details>
+    ))}
+  </div>
+</section>
+
 
           <section className="incident-panel">
             <div className="incident-section-heading">

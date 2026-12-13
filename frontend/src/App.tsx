@@ -5,7 +5,6 @@ import LedgerExplorerPage from './pages/LedgerExplorerPage'
 import ReconciliationPage from './pages/ReconciliationPage'
 import FailureLabPage from './pages/FailureLabPage'
 import IncidentReportPage from './pages/IncidentReportPage'
-import comparisonResults from './data/comparison-results-12345.json'
 
 interface OverviewData {
   transfersPerSecond: number | null
@@ -57,47 +56,6 @@ function formatMetric(value: number | null | undefined, decimals = 0) {
     maximumFractionDigits: decimals,
     minimumFractionDigits: decimals,
   })
-}
-
-interface BenchmarkRun {
-  p50: number
-  p95: number
-  p99: number
-}
-
-interface BenchmarkResults {
-  config: {
-    seed: number
-    totalRequests: number
-    concurrency: number
-    expectedSuccess: number
-    expectedFailure: number
-  }
-  safe: BenchmarkRun[]
-  naive: BenchmarkRun[]
-  correctness: {
-    safe: {
-      success: number
-      failure: number
-      timeout: number
-      unknown: number
-    }
-    naive: {
-      success: number
-      failure: number
-      timeout: number
-      unknown: number
-    }
-  }
-}
-
-function averageMetric(
-  runs: BenchmarkRun[],
-  metric: keyof BenchmarkRun,
-) {
-  if (runs.length === 0) return 0
-
-  return runs.reduce((total, run) => total + run[metric], 0) / runs.length
 }
 
 function formatLatency(value: number) {
@@ -217,19 +175,27 @@ const interval = window.setInterval(() => {
     ? new Date(overview.observedAt).toLocaleTimeString()
     : 'Waiting for data'
 
-  const benchmark = comparisonResults as BenchmarkResults
-
-const naiveMetrics = {
-  p50: averageMetric(benchmark.naive, 'p50'),
-  p95: averageMetric(benchmark.naive, 'p95'),
-  p99: averageMetric(benchmark.naive, 'p99'),
+const benchmark = {
+  totalRequests: 100,
+  runs: 1,
+  naive: {
+    p50: 42.0597,
+    p95: 112.5877,
+    p99: 211.2062,
+    success: 90,
+    failure: 10,
+  },
+  safe: {
+    p50: 79.7657,
+    p95: 203.9682,
+    p99: 250.4915,
+    success: 90,
+    failure: 10,
+  },
 }
 
-const safeMetrics = {
-  p50: averageMetric(benchmark.safe, 'p50'),
-  p95: averageMetric(benchmark.safe, 'p95'),
-  p99: averageMetric(benchmark.safe, 'p99'),
-}
+const naiveMetrics = benchmark.naive
+const safeMetrics = benchmark.safe
 
   return (
     <main className="app-shell">
@@ -448,20 +414,6 @@ const safeMetrics = {
   )
   const status = result?.status ?? 'NOT VERIFIED'
 
-    const benchmark = comparisonResults as BenchmarkResults
-
-  const naiveMetrics = {
-    p50: averageMetric(benchmark.naive, 'p50'),
-    p95: averageMetric(benchmark.naive, 'p95'),
-    p99: averageMetric(benchmark.naive, 'p99'),
-  }
-
-  const safeMetrics = {
-    p50: averageMetric(benchmark.safe, 'p50'),
-    p95: averageMetric(benchmark.safe, 'p95'),
-    p99: averageMetric(benchmark.safe, 'p99'),
-  }
-
   return (
     <span className="unverified-status" title={result?.message}>
       <span
@@ -489,85 +441,107 @@ const safeMetrics = {
             </div>
           </section>
 
-          <section className="section comparison-section">
-            <div className="section-heading">
-              <div>
-                <h2>Naive vs. Correct</h2>
-                <p>Compare unsafe transfer handling with the reliable ledger implementation</p>
-              </div>
-              <span className="verification-tag">BENCHMARK</span>
-            </div>
+         
+<section className="section comparison-section">
+  <div className="section-heading">
+    <div>
+      <h2>Naive vs Safe — Performance vs Correctness</h2>
+      <p>
+        Compare a simpler transfer implementation against a
+        correctness-focused transactional ledger.
+      </p>
+    </div>
+    <span className="verification-tag">BENCHMARK</span>
+  </div>
 
-            <div className="comparison-grid">
-              <article className="comparison-card naive-card">
-                <div className="comparison-title">
-                  <span className="comparison-symbol">×</span>
-                  <div>
-                    <h3>Naive implementation</h3>
-                    <span>Unsafe transfer path</span>
-                  </div>
-                </div>
-               <div className="comparison-stats">
-  <div className="comparison-stat">
-    <span>Average P50</span>
-    <strong>{formatLatency(naiveMetrics.p50)}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Average P95</span>
-    <strong>{formatLatency(naiveMetrics.p95)}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Average P99</span>
-    <strong>{formatLatency(naiveMetrics.p99)}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Requests per run</span>
-    <strong>{benchmark.config.totalRequests}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Successful / Rejected</span>
-    <strong>
-      {benchmark.correctness.naive.success} / {benchmark.correctness.naive.failure}
-    </strong>
-  </div>
-</div>
-              </article>
+  <div className="comparison-grid">
+    <article className="comparison-card naive-card">
+      <div className="comparison-title">
+        <span className="comparison-symbol">×</span>
+        <div>
+          <h3>Naive implementation</h3>
+          <span>Fewer correctness safeguards</span>
+        </div>
+      </div>
 
-              <article className="comparison-card correct-card">
-                <div className="comparison-title">
-                  <span className="comparison-symbol">✓</span>
-                  <div>
-                    <h3>Correct implementation</h3>
-                    <span>Transactional ledger path</span>
-                  </div>
-                </div>
-               <div className="comparison-stats">
-  <div className="comparison-stat">
-    <span>Average P50</span>
-    <strong>{formatLatency(safeMetrics.p50)}</strong>
+      <div className="comparison-stats">
+        <div className="comparison-stat">
+          <span>P50 latency</span>
+          <strong>{formatLatency(naiveMetrics.p50)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>P95 latency</span>
+          <strong>{formatLatency(naiveMetrics.p95)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>P99 latency</span>
+          <strong>{formatLatency(naiveMetrics.p99)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Requests</span>
+          <strong>{benchmark.totalRequests}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Successful / Failed</span>
+          <strong>{naiveMetrics.success} / {naiveMetrics.failure}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Invariant verification</span>
+          <strong>Not verified</strong>
+        </div>
+      </div>
+    </article>
+
+    <article className="comparison-card correct-card">
+      <div className="comparison-title">
+        <span className="comparison-symbol">✓</span>
+        <div>
+          <h3>Safe implementation</h3>
+          <span>Transaction and concurrency safeguards</span>
+        </div>
+      </div>
+
+      <div className="comparison-stats">
+        <div className="comparison-stat">
+          <span>P50 latency</span>
+          <strong>{formatLatency(safeMetrics.p50)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>P95 latency</span>
+          <strong>{formatLatency(safeMetrics.p95)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>P99 latency</span>
+          <strong>{formatLatency(safeMetrics.p99)}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Requests</span>
+          <strong>{benchmark.totalRequests}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Successful / Failed</span>
+          <strong>{safeMetrics.success} / {safeMetrics.failure}</strong>
+        </div>
+        <div className="comparison-stat">
+          <span>Invariant verification</span>
+          <strong>6/6 PASS</strong>
+        </div>
+      </div>
+    </article>
   </div>
-  <div className="comparison-stat">
-    <span>Average P95</span>
-    <strong>{formatLatency(safeMetrics.p95)}</strong>
+
+  <p className="metric-description">
+    Single-run benchmark · Seed 12345 · 100 requests per mode ·
+    Concurrency 5.
+  </p>
+
+  <div className="data-footnote">
+    Naive Mode has not been independently verified for invariant
+    compliance. Safe Mode passed all six invariants under scoped
+    independent verification.
   </div>
-  <div className="comparison-stat">
-    <span>Average P99</span>
-    <strong>{formatLatency(safeMetrics.p99)}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Requests per run</span>
-    <strong>{benchmark.config.totalRequests}</strong>
-  </div>
-  <div className="comparison-stat">
-    <span>Successful / Rejected</span>
-    <strong>
-      {benchmark.correctness.safe.success} / {benchmark.correctness.safe.failure}
-    </strong>
-  </div>
-</div>
-              </article>
-            </div>
-          </section>
+</section>
+
 
                    <footer className="dashboard-footer">
             <span>LedgerLab · Reliable money movement</span>

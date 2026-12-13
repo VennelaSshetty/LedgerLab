@@ -55,10 +55,7 @@ export default function TransfersPage() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
 
-  async function sendRequest(
-    request: TransferRequest,
-    isRetry: boolean
-  ) {
+async function sendRequest(request: TransferRequest) {
     setLoading(true);
     setFormError("");
 
@@ -154,14 +151,14 @@ export default function TransfersPage() {
     // Prepare a fresh key for the next new transfer.
     setIdempotencyKey(generateIdempotencyKey());
 
-    await sendRequest(request, false);
+    await sendRequest(request);
   }
 
   async function handleRetry() {
     if (!lastSubmittedRequest || loading) return;
 
     // Reuses the exact original payload and idempotency key.
-    await sendRequest(lastSubmittedRequest, true);
+    await sendRequest(lastSubmittedRequest);
   }
 
   return (
