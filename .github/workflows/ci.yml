@@ -3,7 +3,7 @@ name: LedgerLab CI
 
 on:
   push:
-    branches: [main, phase-12]
+    branches: [main]
   pull_request:
     branches: [main]
 

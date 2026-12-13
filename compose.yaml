@@ -1,5 +1,5 @@
 
-name: infra
+name: ledgerlab
 
 include:
   - path: ./infra/compose.yaml
