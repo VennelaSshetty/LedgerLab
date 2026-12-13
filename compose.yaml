@@ -63,6 +63,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
   publisher:
     build:

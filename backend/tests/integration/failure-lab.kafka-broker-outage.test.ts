@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { setTimeout as delay } from "node:timers/promises";
 import { RecoveryMetrics } from "../../src/failure-lab/recovery-metrics";
 
 import { describe, expect, it } from "vitest";
@@ -18,10 +16,19 @@ import { verifyFailureLabInvariants } from "../helpers/failure-lab-verifier";
 import { writeFailureLabReport } from "../../src/failure-lab/html-report";
 import { writeIncidentReport } from "../../src/incident-analysis/incident.report-writer";
 
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { request } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
+import { KafkaJS } from "@confluentinc/kafka-javascript";
+
 const CONTAINER = "ledgerlab-kafka";
 
 // Dedicated topic for this test. Never use the Failure Lab runtime topic.
 const TOPIC = "ledger.transfer-events.kafka-outage-test.v1";
+
+
+const DOCKER_SOCKET = "/var/run/docker.sock";
 
 function docker(args: string[]): string {
   return execFileSync("docker", args, {
@@ -31,74 +38,131 @@ function docker(args: string[]): string {
   }).trim();
 }
 
+function dockerEngine(
+  method: string,
+  path: string,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        socketPath: DOCKER_SOCKET,
+        path: `/v1.44${path}`,
+        method,
+      },
+      (res) => {
+        let body = "";
+
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => (body += chunk));
+        res.on("end", () => {
+          const status = res.statusCode ?? 500;
+
+          if (status >= 200 && status < 300 || status === 304) {
+            resolve(body);
+          } else {
+            reject(new Error(`Docker Engine ${method} ${path}: ${status} ${body}`));
+          }
+        });
+      },
+    );
+
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function getKafkaStatus(): Promise<string> {
+  if (existsSync(DOCKER_SOCKET)) {
+    const body = await dockerEngine(
+      "GET",
+      `/containers/${CONTAINER}/json`,
+    );
+    return JSON.parse(body).State.Status;
+  }
+
+  return docker([
+    "inspect",
+    CONTAINER,
+    "--format",
+    "{{.State.Status}}",
+  ]);
+}
+
+async function stopKafka(): Promise<void> {
+  if (existsSync(DOCKER_SOCKET)) {
+    await dockerEngine("POST", `/containers/${CONTAINER}/stop?t=10`);
+  } else {
+    docker(["stop", CONTAINER]);
+  }
+}
+
+async function startKafka(): Promise<void> {
+  if (existsSync(DOCKER_SOCKET)) {
+    await dockerEngine("POST", `/containers/${CONTAINER}/start`);
+  } else {
+    docker(["start", CONTAINER]);
+  }
+}
+
+function createKafkaAdmin() {
+  const brokers = process.env.KAFKA_BROKERS ?? "127.0.0.1:9092";
+
+  const kafka = new KafkaJS.Kafka({
+    kafkaJS: {
+      clientId: "failure-lab-kafka-outage-admin",
+      brokers: [brokers],
+    },
+  });
+
+  return kafka.admin();
+}
+
 async function waitForKafka(timeoutMs = 60_000): Promise<void> {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
-    try {
-      docker([
-        "exec",
-        CONTAINER,
-        "/opt/kafka/bin/kafka-broker-api-versions.sh",
-        "--bootstrap-server",
-        "localhost:9092",
-      ]);
+    const admin = createKafkaAdmin();
 
+    try {
+      await admin.connect();
       return;
     } catch {
       await delay(1_000);
+    } finally {
+      await admin.disconnect().catch(() => {});
     }
   }
 
   throw new Error("Kafka did not become ready within 60 seconds");
 }
 
-function ensureTestTopicExists(): void {
-  docker([
-    "exec",
-    CONTAINER,
-    "/opt/kafka/bin/kafka-topics.sh",
-    "--bootstrap-server",
-    "localhost:9092",
-    "--create",
-    "--if-not-exists",
-    "--topic",
-    TOPIC,
-    "--partitions",
-    "3",
-    "--replication-factor",
-    "1",
-    "--config",
-    "min.insync.replicas=1",
-    "--config",
-    "cleanup.policy=delete",
-    "--config",
-    "retention.ms=604800000",
-  ]);
+async function ensureTestTopicExists(): Promise<void> {
+  const admin = createKafkaAdmin();
 
-  docker([
-    "exec",
-    CONTAINER,
-    "/opt/kafka/bin/kafka-topics.sh",
-    "--bootstrap-server",
-    "localhost:9092",
-    "--describe",
-    "--topic",
-    TOPIC,
-  ]);
+  try {
+    await admin.connect();
+
+    await admin.createTopics({
+      topics: [
+        {
+          topic: TOPIC,
+          numPartitions: 3,
+          replicationFactor: 1,
+        },
+      ],
+    });
+  } finally {
+    await admin.disconnect().catch(() => {});
+  }
 }
+
 
 describe("Failure Lab: Kafka broker outage", () => {
   it(
     "commits transfers during a real Kafka outage and publishes their outbox events after recovery",
     async () => {
         const metrics = new RecoveryMetrics();
-      const initialStatus = docker([
-        "inspect",
-        CONTAINER,
-        "--format",
-        "{{.State.Status}}",
-      ]);
+      const initialStatus = await getKafkaStatus();
 
       if (initialStatus !== "running") {
         throw new Error(
@@ -108,12 +172,12 @@ describe("Failure Lab: Kafka broker outage", () => {
 
       // Create the dedicated test topic if this is its first use.
       // Existing messages are preserved between test runs.
-      ensureTestTopicExists();
+      await ensureTestTopicExists();
 
       const previousBrokers = process.env.KAFKA_BROKERS;
       const previousTopic = process.env.KAFKA_TOPIC;
 
-      process.env.KAFKA_BROKERS = "127.0.0.1:9092";
+      process.env.KAFKA_BROKERS ??= "127.0.0.1:9092";
       process.env.KAFKA_TOPIC = TOPIC;
 
       const fixture = await createStressFixture([
@@ -143,7 +207,7 @@ describe("Failure Lab: Kafka broker outage", () => {
 
         console.log("Stopping the actual Kafka broker container...");
 
-        docker(["stop", CONTAINER]);
+        await stopKafka();
         brokerStopped = true;
 
         console.log("Kafka broker is stopped.");
@@ -209,7 +273,7 @@ console.log(
         console.log("Restarting Kafka broker...");
 
         recoveryStartedAt = metrics.startRecoveryTimer();
-        docker(["start", CONTAINER]);
+        await startKafka();
         brokerStopped = false;
 
         await waitForKafka();
@@ -319,7 +383,7 @@ await writeIncidentReport({
         // Never leave the shared Kafka broker stopped after this test.
         if (brokerStopped) {
           console.log("Safety cleanup: restarting Kafka broker...");
-          docker(["start", CONTAINER]);
+          await startKafka();
           await waitForKafka();
         }
 
