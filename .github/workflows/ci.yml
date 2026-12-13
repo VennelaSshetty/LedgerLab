@@ -212,6 +212,12 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Build backend Docker image
+        run: docker build -t ledgerlab-backend:ci -f backend/Dockerfile backend
+
+      - name: Build frontend Docker image
+        run: docker build -t ledgerlab-frontend:ci -f frontend/Dockerfile frontend
+
       - name: Run unit and integration tests
         working-directory: backend
         run: |
