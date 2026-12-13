@@ -62,11 +62,7 @@ jobs:
         ports:
           - 8474:8474
           - 15433:15433
-        options: >-
-          --health-cmd "wget -q --spider http://localhost:8474/version || exit 1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 15
+        
 
     env:
       NODE_ENV: test
@@ -96,8 +92,6 @@ jobs:
       NAIVE_MODE_ENABLED: "false"
 
       TOXIPROXY_API_URL: http://127.0.0.1:8474
-      APP_DB_HOST: 127.0.0.1
-      APP_DB_PORT: 15433
 
     steps:
       - name: Checkout repository
@@ -174,220 +168,16 @@ jobs:
 
           SQL
 
-      
-name: LedgerLab CI
-
-on:
-  push:
-    branches: [main, phase-12]
-  pull_request:
-    branches: [main]
-
-permissions:
-  contents: read
-
-jobs:
-  test:
-    name: Build and test LedgerLab
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: ledgerlab_user
-          POSTGRES_PASSWORD: ci_ledgerlab_user_password
-          POSTGRES_DB: ledgerlab_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ledgerlab_user -d ledgerlab_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-      kafka:
-        image: apache/kafka:4.4.0
-        ports:
-          - 9092:9092
-        env:
-          KAFKA_NODE_ID: 1
-          KAFKA_PROCESS_ROLES: broker,controller
-          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-          KAFKA_NUM_PARTITIONS: 3
-          KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-        options: >-
-          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
-          --health-interval 10s
-          --health-timeout 10s
-          --health-retries 15
-          --health-start-period 30s
-
-      toxiproxy:
-        image: ghcr.io/shopify/toxiproxy:2.12.0
-        ports:
-          - 8474:8474
-          - 15433:15433
-        options: >-
-          --health-cmd "wget -q --spider http://localhost:8474/version || exit 1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 15
-
-    env:
-      NODE_ENV: test
-
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ledgerlab_test
-      POSTGRES_USER: ledgerlab_user
-      POSTGRES_PASSWORD: ci_ledgerlab_user_password
-
-      APP_DB_HOST: 127.0.0.1
-      APP_DB_PORT: 5432
-      APP_DB_USER: ledgerlab_app
-      APP_DB_PASSWORD: ci_app_password
-
-      VERIFIER_DB_USER: ledgerlab_verifier
-      VERIFIER_DB_PASSWORD: ci_verifier_password
-      VERIFIER_DB_PORT: 5432
-
-      ADMIN_DB_PORT: 5432
-
-      KAFKA_BROKERS: 127.0.0.1:9092
-
-      FAILURE_LAB_ENABLED: "false"
-      OUTBOX_PUBLISHER_ENABLED: "false"
-      KAFKA_CONSUMER_ENABLED: "false"
-      NAIVE_MODE_ENABLED: "false"
-
-      TOXIPROXY_API_URL: http://127.0.0.1:8474
-      APP_DB_HOST: 127.0.0.1
-      APP_DB_PORT: 15433
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Create restricted database roles
+      - name: Wait for Toxiproxy API
         run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
-            -h 127.0.0.1 -U ledgerlab_user -d ledgerlab_test \
-            -v ON_ERROR_STOP=1 <<'SQL'
-
-          CREATE ROLE ledgerlab_app
-            WITH LOGIN PASSWORD 'ci_app_password';
-
-          CREATE ROLE ledgerlab_verifier
-            WITH LOGIN PASSWORD 'ci_verifier_password';
-
-          GRANT CONNECT ON DATABASE ledgerlab_test TO ledgerlab_app;
-          GRANT CONNECT ON DATABASE ledgerlab_test TO ledgerlab_verifier;
-
-          GRANT USAGE ON SCHEMA public TO ledgerlab_app;
-          GRANT USAGE ON SCHEMA public TO ledgerlab_verifier;
-
-          SQL
-
-      - name: Run database migrations
-        working-directory: backend
-        run: npm run db:migrate
-
-      - name: Grant verifier read permissions
-        run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
-            -h 127.0.0.1 -U ledgerlab_user -d ledgerlab_test \
-            -v ON_ERROR_STOP=1 <<'SQL'
-
-          GRANT SELECT ON ALL TABLES IN SCHEMA public TO ledgerlab_verifier;
-          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ledgerlab_verifier;
-
-          SQL
-
-      - name: Grant restricted application permissions
-        run: |
-          PGPASSWORD="$POSTGRES_PASSWORD" psql \
-            -h 127.0.0.1 -U ledgerlab_user -d ledgerlab_test \
-            -v ON_ERROR_STOP=1 <<'SQL'
-
-          GRANT SELECT, INSERT, UPDATE ON users TO ledgerlab_app;
-          GRANT SELECT, INSERT, UPDATE ON accounts TO ledgerlab_app;
-          GRANT SELECT, INSERT, UPDATE ON transfers TO ledgerlab_app;
-          GRANT SELECT, INSERT ON ledger_entries TO ledgerlab_app;
-          GRANT SELECT, INSERT ON idempotency_keys TO ledgerlab_app;
-          GRANT SELECT, INSERT, UPDATE ON outbox TO ledgerlab_app;
-          GRANT SELECT, INSERT ON account_opening_balances TO ledgerlab_app;
-          GRANT SELECT, INSERT ON processed_events TO ledgerlab_app;
-          GRANT SELECT, INSERT ON account_statement_entries TO ledgerlab_app;
-          GRANT SELECT, INSERT, UPDATE ON account_balance_projections TO ledgerlab_app;
-
-          SQL
-
-      - name: Build backend
-        working-directory: backend
-        run: npm run build
-
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
-
-      - name: Run unit and integration tests
-        working-directory: backend
-        run: |
-          npx vitest run \
-            --exclude 'tests/integration/failure-lab.*.test.ts' \
-            --exclude 'tests/integration/anomaly-detection.failure-lab.test.ts'
-
-      - name: Run API crash Failure Lab scenario
-        working-directory: backend
-        env:
-          FAILURE_LAB_ENABLED: "true"
-        run: |
-          npx vitest run tests/integration/failure-lab.api-crash.test.ts
-
-      - name: Run consumer crash Failure Lab scenario
-        working-directory: backend
-        env:
-          FAILURE_LAB_ENABLED: "true"
-          KAFKA_CONSUMER_ENABLED: "true"
-          OUTBOX_PUBLISHER_ENABLED: "false"
-        run: |
-          npx vitest run tests/integration/failure-lab.consumer-crash.test.ts
-
-      - name: Run publisher crash Failure Lab scenario
-        working-directory: backend
-        env:
-          FAILURE_LAB_ENABLED: "true"
-          KAFKA_CONSUMER_ENABLED: "true"
-          OUTBOX_PUBLISHER_ENABLED: "false"
-        run: npx vitest run tests/integration/failure-lab.publisher-crash.test.ts
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8474/version; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Toxiproxy API did not become ready"
+          exit 1
 
       - name: Configure Toxiproxy PostgreSQL proxy
         run: |
@@ -449,4 +239,4 @@ jobs:
           TOXIPROXY_API_URL: http://127.0.0.1:8474
         run: npx vitest run tests/integration/failure-lab.database-latency.test.ts
 
-    
+        
