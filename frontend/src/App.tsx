@@ -68,14 +68,34 @@ function App() {
   const [error, setError] = useState<string | null>(null)
   const [verification, setVerification] = useState<VerificationData | null>(null)
 const [verificationError, setVerificationError] = useState<string | null>(null)
-const [activePage, setActivePage] = useState<
+type Page =
   | 'overview'
   | 'transfers'
   | 'ledger'
   | 'reconciliation'
   | 'failure'
   | 'incident'
->('overview')
+
+const [activePage, setActivePage] = useState<Page>(() => {
+  const savedPage = localStorage.getItem('ledgerlab-active-page')
+
+  const validPages: Page[] = [
+    'overview',
+    'transfers',
+    'ledger',
+    'reconciliation',
+    'failure',
+    'incident',
+  ]
+
+  return validPages.includes(savedPage as Page)
+    ? (savedPage as Page)
+    : 'overview'
+})
+
+useEffect(() => {
+  localStorage.setItem('ledgerlab-active-page', activePage)
+}, [activePage])
 
   useEffect(() => {
     let active = true
