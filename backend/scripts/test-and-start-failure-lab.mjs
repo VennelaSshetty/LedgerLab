@@ -14,6 +14,7 @@ const failureLabFiles = [
   "tests/integration/failure-lab.consumer-crash.test.ts",
   "tests/integration/failure-lab.publisher-crash.test.ts",
   "tests/integration/failure-lab.kafka-broker-outage.test.ts",
+  "tests/integration/anomaly-detection.failure-lab.test.ts",
 ];
 
 const testEnv = {
@@ -69,6 +70,7 @@ const proxyEnv = {
   APP_DB_PORT: "15433",
   ADMIN_DB_PORT: "5433",
   FAILURE_LAB_ENABLED: "true",
+  TOXIPROXY_API_URL: "http://127.0.0.1:8474",
 };
 
 runTests(
@@ -80,6 +82,12 @@ runTests(
 runTests(
   "FAILURE LAB: DATABASE CONNECTION DROP",
   [failureLabFiles[1]],
+  proxyEnv
+);
+
+runTests(
+  "FAILURE LAB: ANOMALY DETECTION",
+  [failureLabFiles[6]],
   proxyEnv
 );
 
@@ -121,6 +129,7 @@ console.log("\nAll tests passed. Starting Failure Lab...\n");
 
 const failureLabEnv = {
   ...process.env,
+  TOXIPROXY_API_URL: "http://127.0.0.1:8474",
   POSTGRES_DB: "ledgerlab_test",
   POSTGRES_PORT: "15433",
   APP_DB_PORT: "15433",

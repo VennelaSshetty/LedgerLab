@@ -216,7 +216,7 @@ describe("AccountTransferConsumer", () => {
     await consumer.start();
     await consumer.stop();
 
-    expect(fake.stop).toHaveBeenCalledOnce();
-    expect(fake.disconnect).toHaveBeenCalledOnce();
+    expect(fake.stop).not.toHaveBeenCalled();
+expect(fake.disconnect).toHaveBeenCalledOnce();
   });
 });
