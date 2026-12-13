@@ -239,4 +239,13 @@ jobs:
           TOXIPROXY_API_URL: http://127.0.0.1:8474
         run: npx vitest run tests/integration/failure-lab.database-latency.test.ts
 
+      - name: Run database connection-drop Failure Lab scenario
+        working-directory: backend
+        env:
+          FAILURE_LAB_ENABLED: "true"
+          APP_DB_HOST: 127.0.0.1
+          APP_DB_PORT: 15433
+          TOXIPROXY_API_URL: http://127.0.0.1:8474
+        run: npx vitest run tests/integration/failure-lab.database-connection-drop.test.ts
+
         
