@@ -141,6 +141,14 @@ describe("Failure Lab: API process crash before transaction commit", () => {
       // Start the real API in a separate child process.
       apiWorker = startApiWorker();
 
+      apiWorker.stdout?.on("data", (data) => {
+  console.log("[API WORKER]", data.toString());
+});
+
+apiWorker.stderr?.on("data", (data) => {
+  console.error("[API WORKER ERROR]", data.toString());
+});
+
       const readyMessage = await waitForMessage(
         apiWorker,
         "API_READY",
@@ -161,23 +169,32 @@ describe("Failure Lab: API process crash before transaction commit", () => {
 
       // Send a real HTTP request to the child API.
       // Its database transaction will pause immediately before COMMIT.
-      const pendingRequest = fetch(
-        `http://127.0.0.1:${port}/api/transfers`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": transferRequest.idempotencyKey,
-            "X-Request-ID": transferRequest.requestId,
-            "X-Correlation-ID": transferRequest.correlationId,
-          },
-          body: JSON.stringify({
-            fromAccountId: senderId,
-            toAccountId: receiverId,
-            amountPaise: transferRequest.amountPaise,
-          }),
-        },
-      ).catch(() => null);
+const pendingRequest = fetch(
+  `http://127.0.0.1:${port}/api/transfers`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": transferRequest.idempotencyKey,
+      "X-Request-ID": transferRequest.requestId,
+      "X-Correlation-ID": transferRequest.correlationId,
+    },
+    body: JSON.stringify({
+      fromAccountId: senderId,
+      toAccountId: receiverId,
+      amountPaise: transferRequest.amountPaise,
+    }),
+  },
+)
+  .then(async (response) => {
+    console.log("CHILD API HTTP STATUS:", response.status);
+    console.log("CHILD API RESPONSE:", await response.clone().text());
+    return response;
+  })
+  .catch((error) => {
+    console.error("CHILD API REQUEST ERROR:", error);
+    return null;
+  });
 
       const crashMessage = await crashPoint;
 

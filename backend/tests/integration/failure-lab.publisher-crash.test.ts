@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { spawn, type ChildProcess, execFileSync } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { KafkaJS } from "@confluentinc/kafka-javascript";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -21,14 +22,7 @@ const TOPIC = `ledger.failure-lab.publisher-crash-${suffix}`;
 const GROUP_ID = `failure-lab-publisher-crash-${suffix}`;
 const CONSUMER_NAME = `failure-lab-publisher-crash-${suffix}`;
 
-const BROKERS = "127.0.0.1:9092";
-
-function docker(args: string[]): void {
-  execFileSync("docker", args, {
-    stdio: "ignore",
-    timeout: 30_000,
-  });
-}
+const BROKERS = (process.env.KAFKA_BROKERS ?? "127.0.0.1:9092");
 
 function startConsumerWorker(): ChildProcess {
   return spawn(
@@ -218,6 +212,10 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
   let firstPublisher: ChildProcess | undefined;
   let recoveryPublisher: ChildProcess | undefined;
 
+  let admin:
+  | ReturnType<InstanceType<typeof KafkaJS.Kafka>["admin"]>
+  | undefined;
+
   let topicCreated = false;
   let transferId: string | undefined;
   let eventIds: string[] = [];
@@ -241,22 +239,15 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
 
     await server?.close().catch(() => {});
 
-    if (topicCreated) {
-      try {
-        docker([
-          "exec",
-          "ledgerlab-kafka",
-          "/opt/kafka/bin/kafka-topics.sh",
-          "--bootstrap-server",
-          "localhost:9092",
-          "--delete",
-          "--topic",
-          TOPIC,
-        ]);
-      } catch {
-        // The topic may already have been deleted.
-      }
-    }
+    if (topicCreated && admin) {
+  await admin.deleteTopics({
+    topics: [TOPIC],
+  }).catch(() => {
+    // The topic may already have been deleted.
+  });
+}
+
+await admin?.disconnect().catch(() => {});
   });
 
   it(
@@ -268,22 +259,27 @@ describe("Failure Lab: publisher crash after Kafka publication", () => {
       const metrics = new RecoveryMetrics();
 
       // Create an isolated topic for this experiment.
-      docker([
-        "exec",
-        "ledgerlab-kafka",
-        "/opt/kafka/bin/kafka-topics.sh",
-        "--bootstrap-server",
-        "localhost:9092",
-        "--create",
-        "--topic",
-        TOPIC,
-        "--partitions",
-        "3",
-        "--replication-factor",
-        "1",
-      ]);
+      const kafka = new KafkaJS.Kafka({
+  kafkaJS: {
+    clientId: `failure-lab-publisher-admin-${suffix}`,
+    brokers: [BROKERS],
+  },
+});
 
-      topicCreated = true;
+admin = kafka.admin();
+await admin.connect();
+
+await admin.createTopics({
+  topics: [
+    {
+      topic: TOPIC,
+      numPartitions: 3,
+      replicationFactor: 1,
+    },
+  ],
+});
+
+topicCreated = true;
 
       const [senderId, receiverId] = fixture.accountIds;
 

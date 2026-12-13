@@ -1,5 +1,5 @@
 {
-  "runId": "255149d4-efd8-43b7-a0b8-c628118ecd05",
+  "runId": "e9c448e1-3887-4efa-acec-c97709a0cf59",
   "report": {
     "title": "Kafka Broker Outage Incident",
     "scenario": "kafka-broker-outage",
@@ -9,7 +9,7 @@
     "observedFault": "Kafka broker stopped during transfer processing",
     "impact": "100.00% operation availability (1 successful, 0 failed out of 1 attempts).",
     "recovery": "Kafka restarted and pending outbox event successfully published",
-    "recoveryTimeMs": 12328.849999999999,
+    "recoveryTimeMs": 9777.9956,
     "confirmedBy": "successful outbox publication",
     "invariantSummary": {
       "total": 6,
@@ -71,13 +71,13 @@
     ]
   },
   "evidence": {
-    "collected_at": "2026-12-06T12:53:45.288Z",
+    "collected_at": "2026-12-13T11:16:31.484Z",
     "items": [
       {
         "evidence_id": "EV-001",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Stopping the actual Kafka broker container..."
@@ -87,7 +87,7 @@
         "evidence_id": "EV-002",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Kafka broker is stopped."
@@ -97,7 +97,7 @@
         "evidence_id": "EV-003",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Transfer committed successfully while Kafka was down."
@@ -107,7 +107,7 @@
         "evidence_id": "EV-004",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Transaction availability during Kafka outage: {\"attempted\":1,\"successful\":1,\"failed\":0,\"availabilityPercent\":100}"
@@ -117,7 +117,7 @@
         "evidence_id": "EV-005",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Outbox event safely remains PENDING."
@@ -127,7 +127,7 @@
         "evidence_id": "EV-006",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Restarting Kafka broker..."
@@ -137,7 +137,7 @@
         "evidence_id": "EV-007",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
           "description": "Kafka broker is healthy again."
@@ -147,139 +147,149 @@
         "evidence_id": "EV-008",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "{\"message\":\"[thrd:main]: Failed to acquire idempotence PID from broker 127.0.0.1:9092/1: Broker: Coordinator load in progress: retrying\",\"fac\":\"GETPID\",\"timestamp\":1796561624575,\"name\":\"ledgerlab-outbox-publisher#producer-1\"}"
+          "description": "{\"message\":\"Error: all broker connections are down\",\"name\":\"ledgerlab-outbox-publisher#producer-3\",\"fac\":\"BINDING\",\"timestamp\":1797160590802}"
         }
       },
       {
         "evidence_id": "EV-009",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "Kafka recovery metrics: {\"recoveryTimeMs\":12328.849999999999,\"confirmedBy\":\"successful outbox publication\"}"
+          "description": "{\"message\":\"[thrd:main]: Failed to acquire idempotence PID from broker 127.0.0.1:9092/1: Broker: Coordinator load in progress: retrying\",\"fac\":\"GETPID\",\"timestamp\":1797160590806,\"name\":\"ledgerlab-outbox-publisher#producer-3\"}"
         }
       },
       {
         "evidence_id": "EV-010",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "Recovery statistics: {\"count\":1,\"minMs\":12328.849999999999,\"maxMs\":12328.849999999999,\"meanMs\":12328.849999999999,\"p50Ms\":12245.714636904962,\"p95Ms\":12245.714636904962,\"p99Ms\":12245.714636904962}"
+          "description": "Kafka recovery metrics: {\"recoveryTimeMs\":9777.9956,\"confirmedBy\":\"successful outbox publication\"}"
         }
       },
       {
         "evidence_id": "EV-011",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+          "description": "Recovery statistics: {\"count\":1,\"minMs\":9777.9956,\"maxMs\":9777.9956,\"meanMs\":9777.9956,\"p50Ms\":9740.548596453158,\"p95Ms\":9740.548596453158,\"p99Ms\":9740.548596453158}"
         }
       },
       {
         "evidence_id": "EV-012",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+          "description": "\n===== POST-RECOVERY INVARIANT CHECK ====="
         }
       },
       {
         "evidence_id": "EV-013",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+          "description": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
         }
       },
       {
         "evidence_id": "EV-014",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I3 - No negative balances: No accounts have negative balances."
+          "description": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
         }
       },
       {
         "evidence_id": "EV-015",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+          "description": "[PASS] I3 - No negative balances: No accounts have negative balances."
         }
       },
       {
         "evidence_id": "EV-016",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+          "description": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
         }
       },
       {
         "evidence_id": "EV-017",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+          "description": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
         }
       },
       {
         "evidence_id": "EV-018",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "All six invariants PASSED after recovery.\n"
+          "description": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
         }
       },
       {
         "evidence_id": "EV-019",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "observed-log",
-          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\kafka-broker-outage.html"
+          "description": "All six invariants PASSED after recovery.\n"
         }
       },
       {
         "evidence_id": "EV-020",
         "type": "timeline",
         "source": "failure-lab-test",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
+        "data": {
+          "stage": "observed-log",
+          "description": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\kafka-broker-outage.html"
+        }
+      },
+      {
+        "evidence_id": "EV-021",
+        "type": "timeline",
+        "source": "failure-lab-test",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "stage": "report-generation",
           "description": "Generating report for kafka-broker-outage"
         }
       },
       {
-        "evidence_id": "EV-021",
+        "evidence_id": "EV-022",
         "type": "metrics",
         "source": "RecoveryMetrics",
-        "timestamp": "2026-12-06T12:53:45.288Z",
+        "timestamp": "2026-12-13T11:16:31.484Z",
         "data": {
-          "recoveryTimeMs": 12328.849999999999,
+          "recoveryTimeMs": 9777.9956,
           "recoveryMeasurement": "recorded recovery duration",
           "availability": {
             "attempted": 1,
@@ -290,10 +300,10 @@
         }
       },
       {
-        "evidence_id": "EV-022",
+        "evidence_id": "EV-023",
         "type": "metrics",
         "source": "FailureLabInvariantVerifier",
-        "timestamp": "2026-12-06T12:53:45.288Z",
+        "timestamp": "2026-12-13T11:16:31.484Z",
         "data": {
           "invariantResults": [
             {
@@ -349,205 +359,215 @@
         }
       },
       {
-        "evidence_id": "EV-023",
+        "evidence_id": "EV-024",
         "type": "anomalies",
         "source": "AnomalyDetector",
-        "timestamp": "2026-12-06T12:53:32.766Z",
+        "timestamp": "2026-12-13T11:16:21.597Z",
         "data": {
           "metric": "latency",
-          "observedAt": "2026-12-06T12:53:32.766Z",
-          "value": 0.2147707,
-          "movingAverage": 0.2147707,
+          "observedAt": "2026-12-13T11:16:21.597Z",
+          "value": 0.102613,
+          "movingAverage": 0.102613,
           "zScore": null,
           "isAnomaly": false,
           "sampleCount": 1
         }
       },
       {
-        "evidence_id": "EV-024",
+        "evidence_id": "EV-025",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.481Z",
         "data": {
           "level": "info",
           "message": "Stopping the actual Kafka broker container..."
         }
       },
       {
-        "evidence_id": "EV-025",
+        "evidence_id": "EV-026",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Kafka broker is stopped."
         }
       },
       {
-        "evidence_id": "EV-026",
+        "evidence_id": "EV-027",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Transfer committed successfully while Kafka was down."
         }
       },
       {
-        "evidence_id": "EV-027",
+        "evidence_id": "EV-028",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.285Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Transaction availability during Kafka outage: {\"attempted\":1,\"successful\":1,\"failed\":0,\"availabilityPercent\":100}"
         }
       },
       {
-        "evidence_id": "EV-028",
+        "evidence_id": "EV-029",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Outbox event safely remains PENDING."
         }
       },
       {
-        "evidence_id": "EV-029",
+        "evidence_id": "EV-030",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Restarting Kafka broker..."
         }
       },
       {
-        "evidence_id": "EV-030",
+        "evidence_id": "EV-031",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "Kafka broker is healthy again."
         }
       },
       {
-        "evidence_id": "EV-031",
-        "type": "logs",
-        "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
-        "data": {
-          "level": "warn",
-          "message": "{\"message\":\"[thrd:main]: Failed to acquire idempotence PID from broker 127.0.0.1:9092/1: Broker: Coordinator load in progress: retrying\",\"fac\":\"GETPID\",\"timestamp\":1796561624575,\"name\":\"ledgerlab-outbox-publisher#producer-1\"}"
-        }
-      },
-      {
         "evidence_id": "EV-032",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
-          "level": "info",
-          "message": "Kafka recovery metrics: {\"recoveryTimeMs\":12328.849999999999,\"confirmedBy\":\"successful outbox publication\"}"
+          "level": "error",
+          "message": "{\"message\":\"Error: all broker connections are down\",\"name\":\"ledgerlab-outbox-publisher#producer-3\",\"fac\":\"BINDING\",\"timestamp\":1797160590802}"
         }
       },
       {
         "evidence_id": "EV-033",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
-          "level": "info",
-          "message": "Recovery statistics: {\"count\":1,\"minMs\":12328.849999999999,\"maxMs\":12328.849999999999,\"meanMs\":12328.849999999999,\"p50Ms\":12245.714636904962,\"p95Ms\":12245.714636904962,\"p99Ms\":12245.714636904962}"
+          "level": "warn",
+          "message": "{\"message\":\"[thrd:main]: Failed to acquire idempotence PID from broker 127.0.0.1:9092/1: Broker: Coordinator load in progress: retrying\",\"fac\":\"GETPID\",\"timestamp\":1797160590806,\"name\":\"ledgerlab-outbox-publisher#producer-3\"}"
         }
       },
       {
         "evidence_id": "EV-034",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "\n===== POST-RECOVERY INVARIANT CHECK ====="
+          "message": "Kafka recovery metrics: {\"recoveryTimeMs\":9777.9956,\"confirmedBy\":\"successful outbox publication\"}"
         }
       },
       {
         "evidence_id": "EV-035",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
+          "message": "Recovery statistics: {\"count\":1,\"minMs\":9777.9956,\"maxMs\":9777.9956,\"meanMs\":9777.9956,\"p50Ms\":9740.548596453158,\"p95Ms\":9740.548596453158,\"p99Ms\":9740.548596453158}"
         }
       },
       {
         "evidence_id": "EV-036",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
+          "message": "\n===== POST-RECOVERY INVARIANT CHECK ====="
         }
       },
       {
         "evidence_id": "EV-037",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I3 - No negative balances: No accounts have negative balances."
+          "message": "[PASS] I1 - Total money conservation: Total current account balances match the original opening balances."
         }
       },
       {
         "evidence_id": "EV-038",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
+          "message": "[PASS] I2 - Debit-credit equality: Total debits equal total credits, and every transfer is individually balanced."
         }
       },
       {
         "evidence_id": "EV-039",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
+          "message": "[PASS] I3 - No negative balances: No accounts have negative balances."
         }
       },
       {
         "evidence_id": "EV-040",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+          "message": "[PASS] I4 - Exactly-once financial effect: Every persisted idempotency record references one completed transfer with exactly one matching debit and credit."
         }
       },
       {
         "evidence_id": "EV-041",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
-          "message": "All six invariants PASSED after recovery.\n"
+          "message": "[PASS] I5 - No partial transfers: Every transfer has ledger entries consistent with its status, amount, and accounts."
         }
       },
       {
         "evidence_id": "EV-042",
         "type": "logs",
         "source": "failure-lab-test-console",
-        "timestamp": "2026-12-06T12:53:45.286Z",
+        "timestamp": "2026-12-13T11:16:31.482Z",
+        "data": {
+          "level": "info",
+          "message": "[PASS] I6 - Projection-versus-ledger consistency: Every account balance matches its opening balance and ledger entries."
+        }
+      },
+      {
+        "evidence_id": "EV-043",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-13T11:16:31.482Z",
+        "data": {
+          "level": "info",
+          "message": "All six invariants PASSED after recovery.\n"
+        }
+      },
+      {
+        "evidence_id": "EV-044",
+        "type": "logs",
+        "source": "failure-lab-test-console",
+        "timestamp": "2026-12-13T11:16:31.482Z",
         "data": {
           "level": "info",
           "message": "HTML failure report generated: C:\\Users\\venne\\Downloads\\LedgerLab\\backend\\reports\\failure-lab\\kafka-broker-outage.html"

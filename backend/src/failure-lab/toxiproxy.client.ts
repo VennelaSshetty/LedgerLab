@@ -42,7 +42,7 @@ export class ToxiproxyClient {
     this.baseUrl = (
       options.baseUrl ??
       process.env.TOXIPROXY_API_URL ??
-      "http://127.0.0.1:8474"
+      "http://toxiproxy:8474"
     ).replace(/\/+$/, "");
 
     this.fetchImpl = options.fetchImpl ?? fetch;

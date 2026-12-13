@@ -1,7 +1,6 @@
 
 import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
-import { execFileSync } from "node:child_process";
 import { KafkaJS } from "@confluentinc/kafka-javascript";
 import { afterAll, describe, expect, it } from "vitest";
 import { executeStressTransfers } from "../helpers/transfer-stress-harness";
@@ -22,14 +21,7 @@ const TOPIC = `ledger.failure-lab.consumer-crash-${suffix}`;
 const GROUP_ID = `failure-lab-consumer-crash-${suffix}`;
 const CONSUMER_NAME = `failure-lab-consumer-crash-${suffix}`;
 
-const BROKERS = "127.0.0.1:9092";
-
-function docker(args: string[]): void {
-  execFileSync("docker", args, {
-    stdio: "ignore",
-    timeout: 30_000,
-  });
-}
+const BROKERS = (process.env.KAFKA_BROKERS ?? "127.0.0.1:9092");
 
 function startWorker(
   pauseAfterCommit: boolean,
@@ -137,6 +129,10 @@ describe("Failure Lab: consumer process crash", () => {
     | ReturnType<InstanceType<typeof KafkaJS.Kafka>["producer"]>
     | undefined;
 
+  let admin:
+  | ReturnType<InstanceType<typeof KafkaJS.Kafka>["admin"]>
+  | undefined;
+
   let firstWorker: ChildProcess | undefined;
   let recoveryWorker: ChildProcess | undefined;
 
@@ -148,22 +144,15 @@ describe("Failure Lab: consumer process crash", () => {
 
     await producer?.disconnect().catch(() => {});
 
-    if (topicCreated) {
-      try {
-        docker([
-          "exec",
-          "ledgerlab-kafka",
-          "/opt/kafka/bin/kafka-topics.sh",
-          "--bootstrap-server",
-          "localhost:9092",
-          "--delete",
-          "--topic",
-          TOPIC,
-        ]);
-      } catch {
-        // The topic may already have been deleted.
-      }
-    }
+    if (topicCreated && admin) {
+  await admin.deleteTopics({
+    topics: [TOPIC],
+  }).catch(() => {
+    // The topic may already have been deleted.
+  });
+}
+
+await admin?.disconnect().catch(() => {});
 
     if (fixture) {
       await cleanupStressFixture(fixture);
@@ -240,22 +229,20 @@ expect(executionResults[0].outcome).toBe("SUCCESS");
       producer = kafka.producer();
       await producer.connect();
 
-      docker([
-        "exec",
-        "ledgerlab-kafka",
-        "/opt/kafka/bin/kafka-topics.sh",
-        "--bootstrap-server",
-        "localhost:9092",
-        "--create",
-        "--topic",
-        TOPIC,
-        "--partitions",
-        "3",
-        "--replication-factor",
-        "1",
-      ]);
+      admin = kafka.admin();
+await admin.connect();
 
-      topicCreated = true;
+await admin.createTopics({
+  topics: [
+    {
+      topic: TOPIC,
+      numPartitions: 3,
+      replicationFactor: 1,
+    },
+  ],
+});
+
+topicCreated = true;
 
       await producer.send({
         topic: TOPIC,

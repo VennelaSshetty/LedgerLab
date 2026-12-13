@@ -1,4 +1,19 @@
+
 import app from "../app";
+
+process.on("uncaughtException", (error) => {
+  process.send?.({
+    type: "WORKER_ERROR",
+    error: error.stack ?? error.message,
+  });
+});
+
+process.on("unhandledRejection", (error) => {
+  process.send?.({
+    type: "WORKER_ERROR",
+    error: String(error),
+  });
+});
 
 const server = app.listen(0, "127.0.0.1", () => {
   const address = server.address();
@@ -8,8 +23,7 @@ const server = app.listen(0, "127.0.0.1", () => {
       type: "WORKER_ERROR",
       error: "Could not determine API worker port",
     });
-
-    process.exitCode = 1;
+    process.exit(1);
     return;
   }
 
@@ -19,11 +33,9 @@ const server = app.listen(0, "127.0.0.1", () => {
   });
 });
 
-server.on("error", (error: Error) => {
+server.on("error", (error) => {
   process.send?.({
     type: "WORKER_ERROR",
-    error: error.message,
+    error: error.stack ?? error.message,
   });
-
-  process.exitCode = 1;
 });
