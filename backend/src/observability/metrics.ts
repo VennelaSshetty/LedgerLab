@@ -369,6 +369,7 @@ recordAnomaly(
 
 let kafkaLagRefreshInFlight: Promise<void> | null = null;
 
+
 async function refreshKafkaConsumerLagInternal(): Promise<void> {
   const topic = process.env.KAFKA_TOPIC ?? "ledger.transfer-events.v1";
   const groupId =
@@ -378,13 +379,16 @@ async function refreshKafkaConsumerLagInternal(): Promise<void> {
   await kafkaAdmin.connect();
 
   try {
-    const [latestOffsets, groupOffsets] = await Promise.all([
-      kafkaAdmin.fetchTopicOffsets(topic),
-      kafkaAdmin.fetchOffsets({
+    const latestOffsets = await kafkaAdmin.fetchTopicOffsets(topic);
+
+    // A new consumer group may not have committed offsets yet.
+    // Treat missing offsets as zero instead of aborting metric refresh.
+    const groupOffsets = await kafkaAdmin
+      .fetchOffsets({
         groupId,
         topics: [topic],
-      }),
-    ]);
+      })
+      .catch(() => []);
 
     const committedPartitions = groupOffsets.find(
       (item) => item.topic === topic,
@@ -392,9 +396,9 @@ async function refreshKafkaConsumerLagInternal(): Promise<void> {
 
     const committedByPartition = new Map(
       committedPartitions.map((item) => [
-  item.partition,
-  BigInt(item.offset) < 0n ? 0n : BigInt(item.offset),
-]),
+        item.partition,
+        BigInt(item.offset) < 0n ? 0n : BigInt(item.offset),
+      ]),
     );
 
     kafkaConsumerLag.reset();
@@ -415,6 +419,7 @@ async function refreshKafkaConsumerLagInternal(): Promise<void> {
     await kafkaAdmin.disconnect();
   }
 }
+
 
 export function refreshKafkaConsumerLag(): Promise<void> {
   if (!kafkaLagRefreshInFlight) {

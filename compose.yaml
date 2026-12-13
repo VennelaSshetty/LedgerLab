@@ -22,6 +22,59 @@ services:
       postgres:
         condition: service_healthy
 
+  test-db-init:
+    image: postgres:17
+    container_name: ledgerlab-test-db-init
+    restart: "no"
+    env_file:
+      - ./infra/.env
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        export PGPASSWORD="$${POSTGRES_PASSWORD}"
+
+        if ! psql -w -h postgres -p 5432 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc "SELECT 1 FROM pg_database WHERE datname = 'ledgerlab_test'" | grep -q 1; then
+          createdb -w -h postgres -p 5432 -U "$${POSTGRES_USER}" ledgerlab_test
+        fi
+
+        psql -w -h postgres -p 5432 -U "$${POSTGRES_USER}" -d ledgerlab_test -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE ledgerlab_test TO ledgerlab_app, ledgerlab_verifier"
+
+        psql -w -h postgres -p 5432 -U "$${POSTGRES_USER}" -d ledgerlab_test -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO ledgerlab_app, ledgerlab_verifier"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  test-migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ledgerlab-backend:phase-11
+    container_name: ledgerlab-test-migrate
+    restart: "no"
+    env_file:
+      - ./infra/.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ledgerlab_test
+    command: ["node", "dist/db/migrate.js"]
+    depends_on:
+      test-db-init:
+        condition: service_completed_successfully
+
+  kafka-init:
+    image: apache/kafka:4.4.0
+    container_name: ledgerlab-kafka-init
+    restart: "no"
+    env_file:
+      - ./infra/.env
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - 'exec /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic "$${KAFKA_TOPIC}" --partitions 3 --replication-factor 1'
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   api:
     build:
       context: ./backend
@@ -53,6 +106,10 @@ services:
         condition: service_completed_successfully
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      test-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -90,6 +147,8 @@ services:
         condition: service_completed_successfully
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
 
   consumer:
     build:
@@ -115,6 +174,8 @@ services:
         condition: service_completed_successfully
       kafka:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
 
   frontend:
     build:
