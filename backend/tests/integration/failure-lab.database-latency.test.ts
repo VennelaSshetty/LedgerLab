@@ -74,6 +74,12 @@ console.log("Recovery time:", recovery);
       }
 
       expect(results).toHaveLength(1);
+
+      console.log(
+  "DATABASE LATENCY TRANSFER RESULT:",
+  JSON.stringify(results, null, 2)
+);
+
       expect(results[0].outcome).toBe("SUCCESS");
 
       metrics.recordOperation(results[0].outcome === "SUCCESS");
