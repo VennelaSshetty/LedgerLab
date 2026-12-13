@@ -187,7 +187,7 @@ jobs:
             -d '{
               "name": "ledgerlab-postgres",
               "listen": "0.0.0.0:15433",
-              "upstream": "127.0.0.1:5432",
+              "upstream": "postgres:5432",
               "enabled": true
             }'
 
