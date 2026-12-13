@@ -1,0 +1,134 @@
+
+name: infra
+
+include:
+  - path: ./infra/compose.yaml
+
+services:
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ledgerlab-backend:phase-11
+    container_name: ledgerlab-migrate
+    restart: "no"
+    env_file:
+      - ./infra/.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+    command: ["node", "dist/db/migrate.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ledgerlab-backend:phase-11
+    container_name: ledgerlab-api
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - ./infra/.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      APP_DB_HOST: toxiproxy
+      APP_DB_PORT: "15433"
+      VERIFIER_DB_PORT: "5432"
+      KAFKA_BROKERS: kafka:29092
+      OUTBOX_PUBLISHER_ENABLED: "false"
+      KAFKA_CONSUMER_ENABLED: "false"
+      NAIVE_MODE_ENABLED: "false"
+      FAILURE_LAB_ENABLED: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  publisher:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ledgerlab-backend:phase-11
+    container_name: ledgerlab-publisher
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - ./infra/.env
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      APP_DB_PORT: "5432"
+      KAFKA_BROKERS: kafka:29092
+      OUTBOX_PUBLISHER_ENABLED: "true"
+    command: ["node", "dist/publisher.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+
+  consumer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ledgerlab-backend:phase-11
+    container_name: ledgerlab-consumer
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - ./infra/.env
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      APP_DB_PORT: "5432"
+      KAFKA_BROKERS: kafka:29092
+      KAFKA_CONSUMER_ENABLED: "true"
+    command: ["node", "dist/consumer.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ledgerlab-frontend:phase-11
+    container_name: ledgerlab-frontend
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

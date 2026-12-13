@@ -77,11 +77,10 @@ export function startScenarioRun(scenarioId: ScenarioId) {
     throw new Error("Another Failure Lab experiment is already running.");
   }
 
-  const npmCli = process.env.npm_execpath;
-
-  if (!npmCli) {
-    throw new Error("Unable to locate npm CLI.");
-  }
+ const vitestCli = resolve(
+  process.cwd(),
+  "node_modules/vitest/vitest.mjs",
+);
 
   const runId = randomUUID();
   const startedAt = new Date();
@@ -101,21 +100,23 @@ export function startScenarioRun(scenarioId: ScenarioId) {
   const testEnv = {
     ...process.env,
     POSTGRES_DB: "ledgerlab_test",
-    POSTGRES_PORT: "5433",
-    APP_DB_PORT: scenario.connection === "proxy" ? "15433" : "5433",
-    ADMIN_DB_PORT: "5433",
+    POSTGRES_HOST: "postgres",
+    POSTGRES_PORT: "5432",
+    APP_DB_HOST: scenario.connection === "proxy" ? "toxiproxy" : "postgres",
+    APP_DB_PORT: scenario.connection === "proxy" ? "15433" : "5432",
+    ADMIN_DB_PORT: "5432",
     FAILURE_LAB_ENABLED: "true",
     KAFKA_TOPIC: "ledger.transfer-events.failure-lab.v1",
     KAFKA_CONSUMER_GROUP_ID: "ledgerlab-failure-lab-v1",
     KAFKA_CONSUMER_NAME: "ledgerlab-failure-lab-v1",
-    KAFKA_BROKERS: "127.0.0.1:9092",
+    KAFKA_BROKERS: "kafka:29092",
     KAFKA_CONSUMER_ENABLED: "false",
     OUTBOX_PUBLISHER_ENABLED: "false",
   };
 
-  const child = spawn(
-    process.execPath,
-    [npmCli, "run", "test:ci", "--", scenario.testFile],
+const child = spawn(
+  process.execPath,
+  [vitestCli, "run", scenario.testFile],
     {
       cwd: process.cwd(),
       env: testEnv,

@@ -116,8 +116,7 @@ const nextOffset = (BigInt(message.offset) + 1n).toString();
     },
 
     async stop(): Promise<void> {
-      await consumer.stop();
-      await consumer.disconnect();
-    },
+  await consumer.disconnect();
+},
   };
 }

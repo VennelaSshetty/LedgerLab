@@ -2,8 +2,9 @@
   "name": "backend",
   "version": "1.0.0",
   "main": "index.js",
-  "scripts": {
+ "scripts": {
     "dev": "tsx watch src/server.ts",
+    "build": "tsc",
     "test": "node scripts/test-and-start-failure-lab.mjs",
     "test:ci": "vitest run",
     "db:migrate": "tsx src/db/migrate.ts",
