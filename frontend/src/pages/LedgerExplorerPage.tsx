@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type LedgerEntry = {
   id: string;
@@ -13,8 +13,19 @@ type LedgerEntry = {
 
 type LedgerResponse = {
   count: number;
+  transferCount: number;
+  debitCount: number;
+  creditCount: number;
+  totals: {
+    debitPaise: string;
+    creditPaise: string;
+  };
+  limit: number;
+  offset: number;
   entries: LedgerEntry[];
 };
+
+const PAGE_SIZE = 50;
 
 function formatRupees(amountPaise: string): string {
   const amount = BigInt(amountPaise);
@@ -34,29 +45,35 @@ function formatDate(value: string): string {
 export default function LedgerExplorerPage() {
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<LedgerResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const fetchLedger = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
 
     setError("");
 
     try {
-      const response = await fetch("/api/ledger");
+      const params = new URLSearchParams({
+        limit: String(PAGE_SIZE),
+        offset: String(page * PAGE_SIZE),
+        search: search.trim(),
+      });
+
+      const response = await fetch(`/api/ledger?${params}`);
 
       if (!response.ok) {
         throw new Error(`Ledger API returned HTTP ${response.status}`);
       }
 
-      const data: LedgerResponse = await response.json();
+      const result: LedgerResponse = await response.json();
 
-      setEntries(data.entries);
+      setData(result);
+      setEntries(result.entries);
     } catch (err) {
       setError(
         err instanceof Error
@@ -67,45 +84,21 @@ export default function LedgerExplorerPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [page, search]);
 
   useEffect(() => {
     void fetchLedger();
   }, [fetchLedger]);
 
-  const filteredEntries = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const totalPages = Math.ceil((data?.count ?? 0) / PAGE_SIZE);
+  const debit = data?.totals.debitPaise ?? "0";
+  const credit = data?.totals.creditPaise ?? "0";
+  const balanced = BigInt(debit) === BigInt(credit);
 
-    if (!query) return entries;
-
-    return entries.filter((entry) =>
-      entry.transfer_id.toLowerCase().includes(query)
-    );
-  }, [entries, search]);
-
-  const totals = useMemo(() => {
-    let debit = 0n;
-    let credit = 0n;
-
-    for (const entry of filteredEntries) {
-      if (entry.entry_type === "DEBIT") {
-        debit += BigInt(entry.amount_paise);
-      } else {
-        credit += BigInt(entry.amount_paise);
-      }
-    }
-
-    return {
-      debit,
-      credit,
-      balanced: debit === credit,
-    };
-  }, [filteredEntries]);
-
-  const uniqueTransfers = useMemo(
-    () => new Set(filteredEntries.map((entry) => entry.transfer_id)).size,
-    [filteredEntries]
-  );
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setPage(0);
+  };
 
   return (
     <>
@@ -121,19 +114,15 @@ export default function LedgerExplorerPage() {
         <div className="balance-status">
           <span
             className={`status-dot ${
-              filteredEntries.length > 0
-                ? totals.balanced
-                  ? "live"
-                  : "danger"
+              data?.count
+                ? balanced ? "live" : "danger"
                 : "neutral"
             }`}
           />
           <div>
             <strong>
-              {filteredEntries.length > 0
-                ? totals.balanced
-                  ? "Books balance"
-                  : "Books mismatch"
+              {data?.count
+                ? balanced ? "Books balance" : "Books mismatch"
                 : "Ledger status"}
             </strong>
             <span>
@@ -141,8 +130,8 @@ export default function LedgerExplorerPage() {
                 ? "Loading ledger..."
                 : error
                   ? "Verification unavailable"
-                  : filteredEntries.length > 0
-                    ? totals.balanced
+                  : data?.count
+                    ? balanced
                       ? "Debit equals credit"
                       : "Debit does not equal credit"
                     : "No entries found"}
@@ -156,8 +145,7 @@ export default function LedgerExplorerPage() {
           <div>
             <h2>All ledger entries</h2>
             <p className="transfer-subtitle">
-              {entries.length} entries across{" "}
-              {new Set(entries.map((entry) => entry.transfer_id)).size} transfers
+              {data?.count ?? 0} entries across {data?.transferCount ?? 0} transfers
             </p>
           </div>
 
@@ -167,7 +155,7 @@ export default function LedgerExplorerPage() {
               type="text"
               placeholder="Search by transfer ID..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => changeSearch(event.target.value)}
             />
 
             <button
@@ -198,24 +186,20 @@ export default function LedgerExplorerPage() {
 
         <div className="ledger-summary">
           <div>
-            <span>Displayed entries</span>
-            <strong>{filteredEntries.length}</strong>
+            <span>Matching entries</span>
+            <strong>{data?.count ?? 0}</strong>
           </div>
           <div>
             <span>Transfers</span>
-            <strong>{uniqueTransfers}</strong>
+            <strong>{data?.transferCount ?? 0}</strong>
           </div>
           <div>
             <span>Debit entries</span>
-            <strong>
-              {filteredEntries.filter((entry) => entry.entry_type === "DEBIT").length}
-            </strong>
+            <strong>{data?.debitCount ?? 0}</strong>
           </div>
           <div>
             <span>Credit entries</span>
-            <strong>
-              {filteredEntries.filter((entry) => entry.entry_type === "CREDIT").length}
-            </strong>
+            <strong>{data?.creditCount ?? 0}</strong>
           </div>
         </div>
 
@@ -246,7 +230,7 @@ export default function LedgerExplorerPage() {
                     Ledger data unavailable.
                   </td>
                 </tr>
-              ) : filteredEntries.length === 0 ? (
+              ) : entries.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="ledger-empty">
                     <strong>
@@ -262,20 +246,13 @@ export default function LedgerExplorerPage() {
                   </td>
                 </tr>
               ) : (
-                filteredEntries.map((entry) => (
+                entries.map((entry) => (
                   <tr key={entry.id}>
                     <td className="ledger-sequence">
                       #{entry.entry_sequence}
                     </td>
-
-                    <td className="ledger-id">
-                      {entry.transfer_id}
-                    </td>
-
-                    <td className="ledger-id">
-                      {entry.account_id}
-                    </td>
-
+                    <td className="ledger-id">{entry.transfer_id}</td>
+                    <td className="ledger-id">{entry.account_id}</td>
                     <td>
                       <span
                         className={`ledger-entry-badge ${
@@ -287,19 +264,16 @@ export default function LedgerExplorerPage() {
                         {entry.entry_type}
                       </span>
                     </td>
-
                     <td className="ledger-debit">
                       {entry.entry_type === "DEBIT"
                         ? formatRupees(entry.amount_paise)
                         : "—"}
                     </td>
-
                     <td className="ledger-credit">
                       {entry.entry_type === "CREDIT"
                         ? formatRupees(entry.amount_paise)
                         : "—"}
                     </td>
-
                     <td className="ledger-date">
                       {formatDate(entry.created_at)}
                     </td>
@@ -310,19 +284,49 @@ export default function LedgerExplorerPage() {
           </table>
         </div>
 
+        <div className="ledger-pagination">
+          <span>
+            {data?.count
+              ? `Showing ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + entries.length} of ${data.count}`
+              : "Showing 0 entries"}
+          </span>
+
+          <div>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={page === 0 || loading}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {totalPages === 0 ? 0 : page + 1} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={page + 1 >= totalPages || loading}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
         <div className="ledger-totals">
-          <strong>Displayed totals</strong>
-          <span>Debit: {formatRupees(totals.debit.toString())}</span>
-          <span>Credit: {formatRupees(totals.credit.toString())}</span>
+          <strong>Matching totals</strong>
+          <span>Debit: {formatRupees(debit)}</span>
+          <span>Credit: {formatRupees(credit)}</span>
         </div>
 
         <div className="ledger-verification">
           <span
             className={`status-dot ${
-              filteredEntries.length > 0
-                ? totals.balanced
-                  ? "live"
-                  : "danger"
+              data?.count
+                ? balanced ? "live" : "danger"
                 : "neutral"
             }`}
           />
@@ -331,9 +335,9 @@ export default function LedgerExplorerPage() {
               ? "Calculating debit / credit verification..."
               : error
                 ? "Debit / credit verification unavailable"
-                : filteredEntries.length === 0
+                : !data?.count
                   ? "No entries available for verification"
-                  : totals.balanced
+                  : balanced
                     ? "Verified: total debits equal total credits"
                     : "Warning: total debits do not equal total credits"}
           </span>
